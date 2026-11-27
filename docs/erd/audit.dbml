@@ -1,4 +1,4 @@
-// 영역: 기록 — 접근 기록, 권한 변경 기록, 열람·정정·삭제 요청 기록
+// 영역: 기록 — 접근 기록, 권한 변경 기록, 열람·정정·삭제·처리정지 요청 기록
 
 Table access_logs {
   id uuid [pk, note: '서버에서 UUID v7']
@@ -48,12 +48,12 @@ Table permission_change_logs {
 Table privacy_requests {
   id uuid [pk, note: '서버에서 UUID v7']
   organization_id uuid [note: '학원. 값만 저장(FK 없음). 소속 없는 계정·원장 계정 삭제 요청은 NULL']
-  request_type varchar(30) [not null, note: '요청 종류. ACCESS / CORRECTION / DELETION / ACCOUNT_DELETION (가칭)']
+  request_type varchar(30) [not null, note: '요청 종류. ACCESS / CORRECTION / DELETION / PROCESSING_STOP(처리정지, 11/27) / ACCOUNT_DELETION (가칭)']
   correction_item varchar(30) [note: '정정할 항목. v1.1 · NULL 허용. NAME / GRADE / BIRTH_DATE / SCHOOL_NAME / HOMEWORK / PERFORMANCE_RECORD / OTHER (가칭). 고른 항목 코드만 넣고 자유 입력·고치기 전후 값은 넣지 않음(법무 11/21)']
   requested_by_membership_id uuid [note: '요청자 소속. 값만 저장(FK 없음)']
   requested_by_user_id uuid [note: '요청자 계정. 값만 저장(FK 없음)']
   status varchar(20) [not null, note: '처리 상태. PENDING / COMPLETED / REJECTED / CANCELED (가칭)']
-  reject_reason_code varchar(40) [note: '거절 사유 코드. 칸 이름 가칭. 값 목록은 설계 때(7장)']
+  reject_reason_code varchar(40) [note: '거절 사유 코드. 칸 이름 가칭. REJECTED일 때만 채움. LEGAL_RESTRICTION / THIRD_PARTY_RIGHTS / NO_DATA / NO_ERROR / SERVICE_REQUIRED (가칭). 종류별로 받는 코드: ACCESS는 LEGAL_RESTRICTION·THIRD_PARTY_RIGHTS·NO_DATA, CORRECTION은 NO_DATA·NO_ERROR, DELETION은 LEGAL_RESTRICTION·NO_DATA, PROCESSING_STOP은 LEGAL_RESTRICTION·NO_DATA·SERVICE_REQUIRED, ACCOUNT_DELETION은 거절 없음. 서버가 맞지 않는 코드를 거절함. 고른 코드는 요청한 사람에게 그대로 알림. 처리 메모(자유 입력) 칸은 두지 않음(법무 11/27). CHECK ck_privacy_requests_reject_reason: (status = REJECTED) = (reject_reason_code IS NOT NULL). CHECK ck_privacy_requests_reject_reason_type: 위 종류별 조합만']
   requested_at timestamptz [not null, note: '접수 시각. 처리 기한 = +10일(계산)']
   handled_at timestamptz [note: '처리 시각. COMPLETED·REJECTED는 처리한 시각, CANCELED는 취소를 기록한 시각. 3년은 이 값부터 셈. CHECK ck_privacy_requests_handled_at: (status = PENDING) = (handled_at IS NULL)']
   handled_by_membership_id uuid [note: '처리한 원장. 값만 저장(FK 없음)']
@@ -64,5 +64,5 @@ Table privacy_requests {
     (organization_id, status, requested_at)
     (requested_by_user_id, requested_at)
   }
-  Note: '열람·정정·삭제 요청 기록(원장 계정 삭제 요청 포함) · v1.0 · 가칭. AccountDeletionRequest를 합침(개발 확정, 3.3.11 요청함이 한 목록). CHECK: ACCOUNT_DELETION이면 REJECTED 없음(계정 삭제는 막지 않음). 이름·요청 내용 없음. 처리한 날부터 3년(지운 원장 계정의 ID가 남는 것도 법무 확인, L-16). 소속이 지워지거나 학원이 해지돼도 남김(FK 없음). 원장이 읽고 처리하는 진행 중 테이블이라 RLS를 걸고 요청 경로 역할은 SELECT·INSERT·UPDATE(INSERT는 학생·보호자가 앱에서 요청), 지우기는 예약 작업 역할만(개발 총괄 11/22). organization_id가 NULL인 행(소속 없는 계정의 요청·원장 계정 삭제 요청)은 학원 목록 정책이 늘 막으므로 정책을 하나 더 둠: organization_id IS NULL AND requested_by_user_id = current_setting(’app.user_id’, true)::uuid (USING = WITH CHECK, 값이 없으면 막힘). `app.user_id`는 `app.org_ids`와 같이 `set_config(…, true)`로 넣음. 본인이 만들고·보고·취소(PENDING → CANCELED만, 서버 검사)하는 경로이고, NULL 행의 처리(COMPLETED 등)는 운영자 경로(관리 스크립트)만. 이 정책과 ’다른 계정의 NULL 행은 안 보임’ 테스트는 1.0.24a 격리 테스트에 넣음(개발 총괄 11/22)'
+  Note: '열람·정정·삭제·처리정지 요청 기록(원장 계정 삭제 요청 포함) · v1.0 · 가칭. AccountDeletionRequest를 합침(개발 확정, 3.3.11 요청함이 한 목록). CHECK: ACCOUNT_DELETION이면 REJECTED 없음(계정 삭제는 막지 않음). 이름·요청 내용 없음. 처리한 날부터 3년(지운 원장 계정의 ID가 남는 것도 법무 확인, L-16). 소속이 지워지거나 학원이 해지돼도 남김(FK 없음). 원장이 읽고 처리하는 진행 중 테이블이라 RLS를 걸고 요청 경로 역할은 SELECT·INSERT·UPDATE(INSERT는 학생·보호자가 앱에서 요청), 지우기는 예약 작업 역할만(개발 총괄 11/22). organization_id가 NULL인 행(소속 없는 계정의 요청·원장 계정 삭제 요청)은 학원 목록 정책이 늘 막으므로 정책을 하나 더 둠: organization_id IS NULL AND requested_by_user_id = current_setting(’app.user_id’, true)::uuid (USING = WITH CHECK, 값이 없으면 막힘). `app.user_id`는 `app.org_ids`와 같이 `set_config(…, true)`로 넣음. 본인이 만들고·보고·취소(PENDING → CANCELED만, 서버 검사)하는 경로이고, NULL 행의 처리(COMPLETED 등)는 운영자 경로(관리 스크립트)만. 이 정책과 ’다른 계정의 NULL 행은 안 보임’ 테스트는 1.0.24a 격리 테스트에 넣음(개발 총괄 11/22). 결과 알림: COMPLETED·REJECTED로 바꾸는 트랜잭션에서 요청한 사람의 알림함 항목을 만듦(처리 일시 = 통지 일시). 소속이 끝났어도 보내고, 계정이 지워졌으면 만들지 않음(법무 11/27). 끝난 소속의 요청 결과도 요청한 사람이 보게 SELECT 정책을 하나 더 둠: requested_by_user_id = current_setting(’app.user_id’, true)::uuid (SELECT만, 값이 없으면 막힘). 학원 이름은 서버가 붙이고, 학원 행이 지워졌으면 이름 없이 보임. ’다른 계정의 요청은 안 보임’ 테스트를 같이 둠(개발 총괄 11/27)'
 }
