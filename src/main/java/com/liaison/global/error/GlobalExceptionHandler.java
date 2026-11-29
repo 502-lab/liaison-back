@@ -16,7 +16,8 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 /**
  * 모든 오류를 RFC 9457 Problem Details 형식으로 바꾼다. 추가 속성 code에 ErrorCode 이름을 넣는다.
  *
- * <p>개인정보 보호: 응답에 입력값(rejected value)이나 예외 메시지를 그대로 싣지 않는다. 서버 로그에도 요청 본문을 남기지 않는다.
+ * <p>개인정보 보호: 응답에 입력값(rejected value)이나 예외 메시지를 그대로 싣지 않는다. 서버 로그에도 요청 본문과 예외 메시지를
+ * 남기지 않는다. 업무 예외는 오류 코드만, 처리하지 못한 예외는 메시지를 지운 예외 종류와 스택만 남긴다(CODE_CONVENTIONS 4장).
  */
 @Slf4j
 @RestControllerAdvice
@@ -28,13 +29,13 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(BusinessException.class)
     ResponseEntity<ProblemDetail> handleBusiness(BusinessException ex) {
         ErrorCode errorCode = ex.getErrorCode();
-        log.info("업무 예외: code={}, reason={}", errorCode, ex.getMessage());
+        log.info("업무 예외: code={}", errorCode);
         return ResponseEntity.status(errorCode.status()).body(problem(errorCode));
     }
 
     @ExceptionHandler(Exception.class)
     ResponseEntity<ProblemDetail> handleUnexpected(Exception ex) {
-        log.error("처리하지 못한 예외", ex);
+        log.error("처리하지 못한 예외", RedactedException.of(ex));
         return ResponseEntity.status(ErrorCode.INTERNAL_ERROR.status())
                 .body(problem(ErrorCode.INTERNAL_ERROR));
     }

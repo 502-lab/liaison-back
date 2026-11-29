@@ -5,6 +5,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.assertj.MockMvcTester;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -13,6 +16,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
 
+@ExtendWith(OutputCaptureExtension.class)
 class GlobalExceptionHandlerTest {
 
     private final MockMvcTester mvc =
@@ -37,7 +41,26 @@ class GlobalExceptionHandlerTest {
     void 업무_예외의_로그용_메시지는_응답에_나가지_않는다() {
         assertThat(mvc.get().uri("/sample/not-found"))
                 .bodyText()
-                .doesNotContain("홍길동");
+                .doesNotContain("학생A");
+    }
+
+    @Test
+    void 업무_예외의_로그에는_코드만_남고_로그용_메시지는_남지_않는다(CapturedOutput output) {
+        mvc.get().uri("/sample/not-found").exchange();
+
+        assertThat(output).contains("NOT_FOUND").doesNotContain("학생A");
+    }
+
+    @Test
+    void 처리하지_못한_예외의_로그에는_메시지_없이_예외_종류와_스택만_남는다(CapturedOutput output) {
+        mvc.get().uri("/sample/boom-with-cause").exchange();
+
+        assertThat(output)
+                .doesNotContain("학생B")
+                .doesNotContain("가나다학교")
+                .contains("java.lang.IllegalStateException")
+                .contains("java.lang.IllegalArgumentException")
+                .contains("SampleController.boomWithCause");
     }
 
     @Test
@@ -69,12 +92,19 @@ class GlobalExceptionHandlerTest {
 
         @GetMapping("/sample/not-found")
         String notFound() {
-            throw new BusinessException(ErrorCode.NOT_FOUND, "학생 홍길동을 찾지 못함");
+            throw new BusinessException(ErrorCode.NOT_FOUND, "학생A를 찾지 못함");
         }
 
         @GetMapping("/sample/boom")
         String boom() {
             throw new IllegalStateException("secret internal detail");
+        }
+
+        @GetMapping("/sample/boom-with-cause")
+        String boomWithCause() {
+            // 예외 메시지에 입력값이 섞여 들어오는 경우(예: DB 제약 위반 메시지에 값이 실림)를 흉내 낸다.
+            throw new IllegalStateException(
+                    "저장 실패: 학생B", new IllegalArgumentException("Key (school_name)=(가나다학교) already exists"));
         }
 
         @PostMapping("/sample/students")
