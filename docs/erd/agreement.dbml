@@ -22,7 +22,7 @@ Table organization_agreements {
     (organization_id, agreed_at)
     delete_after
   }
-  Note: '위탁 문서 동의(학원 단위). 서면 v1.0부터, 웹 v1.3 · v1.0 · 가칭. 쌓기만 함. 서면 기록이 있는 학원은 웹 동의 화면을 띄우지 않음. 서명자 이름·서명본을 포함한 행 전체를 학원 데이터 파기일(해지 요청일 + 30일)부터 5년 보관한 뒤 삭제(법무 11/21, 12/2 묶음에서 다시 확인). 그래서 학원 파기 대상에서 빼고 학원·계정 FK를 두지 않음. 삭제 작업(deletion_runs job_type LOG_EXPIRY)이 delete_after < now()인 행을 지움. RLS를 걸고 요청 경로 역할은 SELECT·INSERT(웹 동의 v1.3), 고치기·지우기 없음. delete_after는 작업 역할만 채움(개발 총괄 11/21)'
+  Note: '위탁 문서 동의(학원 단위). 서면 v1.0부터, 웹 v1.3 · v1.0 · 가칭. 쌓기만 함. 서면 기록이 있는 학원은 웹 동의 화면을 띄우지 않음. 서명자 이름·서명본을 포함한 행 전체를 학원 데이터 파기일(해지 요청일 + 30일)부터 5년 보관한 뒤 삭제(법무 11/21, 12/2 묶음에서 다시 확인). 그래서 학원 파기 대상에서 빼고 학원·계정 FK를 두지 않음. 삭제 작업(deletion_runs job_type LOG_EXPIRY)이 delete_after < now()인 행을 지움. RLS를 걸고 요청 경로 역할은 SELECT·INSERT(웹 동의 v1.3), 고치기·지우기 없음. delete_after는 작업 역할만 채움(개발 총괄 11/21). 개인 과외 가입을 30일 안에 마치지 못해 지울 때(deletion_runs job_type TUTOR_SIGNUPS)는 5년 보관을 적용하지 않고 그 행도 같이 바로 지움(법무 11/30)'
 }
 
 Table subprocessor_changes {

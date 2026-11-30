@@ -2,7 +2,7 @@
 
 Table deletion_runs {
   id uuid [pk, note: '서버에서 UUID v7']
-  job_type varchar(40) [not null, note: '작업 종류. MEMBERSHIP_DATA / SUBMISSION_PHOTOS / WORKSHEET_FILES / INVITATIONS / UNAPPROVED_SIGNUPS / ORPHAN_ACCOUNTS / ORGANIZATION_PURGE / LOG_EXPIRY(기록·위탁 동의 등 보관 기간 만료) / NOTIFICATIONS(90일) / ACCOUNT_DELETION(계정 삭제 뒤 학원을 가로지르는 정리, 예: reported_user_id 비우기) / GUARDIAN_LINKS(v1.3) / SCHEDULES(v2.3) / MESSAGES(v3.2) / TUTOR_SIGNUPS(v3.3) / TEXTBOOK_FEEDBACK_TEXTS(v1.3, 교재 수정 이유·신고 설명 30일 삭제) (가칭)']
+  job_type varchar(40) [not null, note: '작업 종류. MEMBERSHIP_DATA / SUBMISSION_PHOTOS / WORKSHEET_FILES / INVITATIONS / UNAPPROVED_SIGNUPS / ORPHAN_ACCOUNTS / ORGANIZATION_PURGE / LOG_EXPIRY(기록·위탁 동의 등 보관 기간 만료) / NOTIFICATIONS(90일) / ACCOUNT_DELETION(계정 삭제 뒤 학원을 가로지르는 정리, 예: reported_user_id 비우기) / GUARDIAN_LINKS(v1.3) / SCHEDULES(v2.3) / MESSAGES(v3.2) / TUTOR_SIGNUPS(v3.3, 계정을 만든 때부터 30일 안에 운영자 확인까지 마치지 못한 과외 가입: 계정·조직·과외 정보·약관과 위탁 문서 동의 기록, 11/30) / TEXTBOOK_FEEDBACK_TEXTS(v1.3, 교재 수정 이유·신고 설명 30일 삭제) (가칭)']
   organization_id uuid [note: '학원. 값만 저장(FK 없음)']
   deleted_count int [not null, note: '지운 건수']
   started_at timestamptz [not null, note: '시작 시각']

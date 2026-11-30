@@ -8,11 +8,12 @@ Table access_logs {
   actor_device_id uuid [note: '학원 기기. 값만 저장(FK 없음). v2.3 · NULL 허용. 출결 쓰기']
   organization_id uuid [note: '학원. 값만 저장(FK 없음). 학원 밖 운영자 처리면 NULL']
   action varchar(20) [not null, note: '행위. VIEW / CREATE / UPDATE / DELETE / EXPORT / DOWNLOAD (가칭)']
-  target_type varchar(40) [not null, note: '대상 종류. 예: MEMBERSHIP / HOMEWORK / SUBMISSION_PHOTO / PERFORMANCE_RECORD / EXAM_SCORE / TEACHER_MEMO / COUNSELING_NOTE / STUDENT_EXPORT / REPORT (가칭)']
+  target_type varchar(40) [not null, note: '대상 종류. 예: MEMBERSHIP / HOMEWORK / SUBMISSION_PHOTO / PERFORMANCE_RECORD / EXAM_SCORE / TEACHER_MEMO / COUNSELING_NOTE / STUDENT_EXPORT / REPORT / ACTIVITY_LOG(v3.3 운영 콘솔 활동 기록 열람, 11/30) (가칭)']
   target_id uuid [note: '대상 ID. 값만 저장(FK 없음)']
   subject_membership_id uuid [note: '누구의 정보인지(학생 소속). 값만 저장(FK 없음). 유출 영향 범위·처리 현황 확인서용']
   item_count int [note: '건수. 목록·내보내기']
-  reason_code varchar(40) [note: '사유 코드. 대량 내보내기 등']
+  reason_code varchar(40) [note: '사유 코드. 대량 내보내기, 운영자가 소속 없는 계정 정보를 대신 뽑을 때(자유 입력 없음, 11/30) 등']
+  privacy_request_id uuid [note: '개인정보 요청 기록. 값만 저장(FK 없음). NULL 허용. 운영자가 요청에 따라 대신 뽑을 때 그 요청 ID(11/30)']
   created_at timestamptz [not null, default: `now()`]
   Indexes {
     (organization_id, created_at)
