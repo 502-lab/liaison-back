@@ -49,7 +49,7 @@ Table privacy_requests {
   id uuid [pk, note: '서버에서 UUID v7']
   organization_id uuid [note: '학원. 값만 저장(FK 없음). 소속 없는 계정·원장 계정 삭제 요청은 NULL']
   request_type varchar(30) [not null, note: '요청 종류. ACCESS / CORRECTION / DELETION / PROCESSING_STOP(처리정지, 11/27) / ACCOUNT_DELETION (가칭)']
-  correction_item varchar(30) [note: '정정할 항목. v1.1 · NULL 허용. NAME / GRADE / BIRTH_DATE / SCHOOL_NAME / HOMEWORK / PERFORMANCE_RECORD / OTHER (가칭). 고른 항목 코드만 넣고 자유 입력·고치기 전후 값은 넣지 않음(법무 11/21)']
+  correction_item varchar(30) [note: '정정할 항목. v1.1 · NULL 허용. NAME / GRADE / BIRTH_DATE / SCHOOL_NAME / HOMEWORK / PERFORMANCE_RECORD / OTHER / RELATION(v1.3, 보호자의 학생과의 관계) (가칭). 보호자가 고를 수 있는 항목은 NAME·RELATION(서버 검사, 11/29). 고른 항목 코드만 넣고 자유 입력·고치기 전후 값은 넣지 않음(법무 11/21)']
   requested_by_membership_id uuid [note: '요청자 소속. 값만 저장(FK 없음)']
   requested_by_user_id uuid [note: '요청자 계정. 값만 저장(FK 없음)']
   status varchar(20) [not null, note: '처리 상태. PENDING / COMPLETED / REJECTED / CANCELED (가칭)']
