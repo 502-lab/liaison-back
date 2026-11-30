@@ -8,13 +8,13 @@ if [ ! -f docs/common/AI_RULES.md ]; then
 fi
 
 if [ ! -f docs/common/AI_RULES.md ]; then
-  echo "⚠ 공통 문서(docs/common)를 받지 못했습니다. 'git submodule update --init'을 실행한 뒤 작업하세요. 공통 규칙: https://github.com/502-lab/liaison-docs"
+  echo "⚠ 공통 문서(docs/common)를 받지 못했습니다. 'git submodule update --init'을 실행한 뒤 작업하세요. 공통 규칙: https://github.com/liaison-team/liaison-docs"
   exit 0
 fi
 
 pinned=$(git -C docs/common rev-parse HEAD 2>/dev/null)
-latest=$(git ls-remote https://github.com/502-lab/liaison-docs.git refs/heads/main 2>/dev/null | cut -f1)
+latest=$(git ls-remote https://github.com/liaison-team/liaison-docs.git refs/heads/main 2>/dev/null | cut -f1)
 if [ -n "$latest" ] && [ "$pinned" != "$latest" ]; then
-  echo "ℹ 이 저장소가 가리키는 공통 문서가 최신이 아닙니다. 최신 규칙은 https://github.com/502-lab/liaison-docs 에 있습니다. 반영하려면 Dependabot의 'docs/common' 갱신 PR을 병합하거나 'git submodule update --remote docs/common'을 실행하세요."
+  echo "ℹ 이 저장소가 가리키는 공통 문서가 최신이 아닙니다. 최신 규칙은 https://github.com/liaison-team/liaison-docs 에 있습니다. 반영하려면 Dependabot의 'docs/common' 갱신 PR을 병합하거나 'git submodule update --remote docs/common'을 실행하세요."
 fi
 exit 0
