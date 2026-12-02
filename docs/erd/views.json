@@ -1,0 +1,39 @@
+{
+  "all": {
+    "slug": "all",
+    "title": "전체",
+    "desc": "설계된 표 전부와 다른 파트 자리표시를 한 장에 모았습니다. 큰 그림용입니다."
+  },
+  "groups": [
+    {"slug": "consent", "title": "동의·위탁·해지", "files": ["consent", "agreement"],
+     "desc": "동의서 버전·약관·개인정보 동의, 14세 미만 서면 동의, 위탁·재수탁 변경, 학원 해지, 처리 현황 확인서"},
+    {"slug": "records", "title": "기록·삭제·설정", "files": ["audit", "deletion", "settings"],
+     "desc": "접근 기록·권한 변경 기록·개인정보 요청, 자동 삭제 기록, 기능 스위치. 기록 표는 설계 규칙상 FK가 없어 선이 없습니다."},
+    {"slug": "notice", "title": "알림·공지", "files": ["notification", "notice"],
+     "desc": "알림·알림 항목·운영자 안내, 공지·받는 역할·수정 기록·읽음"},
+    {"slug": "student", "title": "수행 기록·시험·상담", "files": ["performance", "exam", "counseling"],
+     "desc": "수행 기록과 수정 이력, 시험·점수, 선생님 메모·상담·주의 학생"},
+    {"slug": "screening", "title": "AI 판독", "files": ["screening"],
+     "desc": "AI 판독 결과·유형 분석·재촬영 요청"},
+    {"slug": "message", "title": "메시지", "files": ["message"],
+     "desc": "대화·메시지·신고·차단·연락 시간"}
+  ],
+  "versions": [
+    {"slug": "v10", "title": "v1.0 (정식 출시)", "min": "1.0", "max": "1.0",
+     "desc": "정식 출시에 들어가는 표입니다. 첫 Flyway 마이그레이션 대상이 여기서 나옵니다."},
+    {"slug": "v1x", "title": "v1.1 ~ v1.3", "min": "1.1", "max": "1.99",
+     "desc": "정식 뒤 v1.1~v1.3에 더하는 표"},
+    {"slug": "v23", "title": "v2 · v3", "min": "2.0", "max": "99.0",
+     "desc": "v2·v3에 더하는 표"}
+  ],
+  "external_names": {
+    "users": "계정",
+    "memberships": "소속",
+    "guardian_links": "보호자 연결",
+    "homeworks": "숙제",
+    "submissions": "제출",
+    "handovers": "인수인계",
+    "organizations": "학원",
+    "textbooks": "교재"
+  }
+}

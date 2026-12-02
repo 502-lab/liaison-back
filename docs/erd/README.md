@@ -31,11 +31,13 @@ v1~v3에 쓸 DB 표의 설계 전체입니다. 설계하는 동안은 이 폴더
 | `message.dbml` | 메시지 | 대화·메시지·신고·차단·연락 시간 |
 
 - 아직 이 폴더에 없는 영역(계정·학원·소속·숙제·제출·교재 등)의 표는 칸 note에 `→ [외부] 표.칸 참조 예정`으로만 적었습니다. 그 영역의 파일이 들어오면 같은 PR에서 `Ref` 줄로 바꿉니다.
-- 새 영역은 영어 소문자 파일 이름으로 더하고, 이 표에도 한 줄 더합니다.
+- 새 영역은 영어 소문자 파일 이름으로 더하고, 이 표에도 한 줄 더합니다. `views.json`의 묶음 하나에도 넣습니다. 넣지 않으면 `draw.sh site`의 묶음 검사가 실패합니다.
 
 ## 3. 그림 보기
 
-각자 PC에서 `docs/erd/draw.sh`로 만듭니다. 결과물은 `docs/erd/build/`에 두고 커밋하지 않습니다(`.gitignore`). 그림을 외부에 올리거나 게시하지 않고, Liam의 호스팅·GitHub 앱은 쓰지 않습니다(외부 서비스).
+그림은 **개발 서버 `/docs/`에서만** 봅니다. CI가 main의 설계 DBML로 그려 올리고, 운영 서버에는 올리지 않습니다. 올리는 워크플로는 개발 서버를 만들 때 더합니다. Liam의 호스팅·GitHub 앱(외부 서비스)은 쓰지 않습니다.
+
+DBML을 고치는 사람은 PR 전에 `docs/erd/draw.sh`로 그려서 확인할 수 있습니다. 결과물은 `docs/erd/build/`에 두고 커밋하지 않습니다(`.gitignore`).
 
 ```bash
 docs/erd/draw.sh design                # 설계 그림(DBML) 전체
@@ -43,6 +45,7 @@ docs/erd/draw.sh design consent        # 영역 하나만: consent.dbml의 표 +
 docs/erd/draw.sh design v1.0           # 버전 하나만: v1.0 표 + 그 표가 가리키는 다른 표(v1이면 v1.x 전부)
 docs/erd/draw.sh design consent --ko   # 그림 위 이름에 한글 이름·버전을 붙임. 영역·버전과 함께 써도 됨
 docs/erd/draw.sh actual                # 실제 그림(Flyway를 적용한 로컬 DB). 먼저 docker compose up --build -d
+docs/erd/draw.sh site                  # 개발 서버 /docs/ 화면: 목차 + 전체·영역 묶음·버전 구간(views.json)
 python3 -m http.server --bind 127.0.0.1 --directory docs/erd/build/design-consent-ko 8000
 ```
 
@@ -50,6 +53,11 @@ python3 -m http.server --bind 127.0.0.1 --directory docs/erd/build/design-consen
 - **읽기 쉽게 보기:** 표가 많으면 한 장에 다 넣을 때 글자가 너무 작아집니다. 영역 하나씩 그리고, 주소에 `?showMode=KEY_ONLY`를 붙여 키 칸만 보면 읽기 쉽습니다(예: `http://localhost:8000/?showMode=KEY_ONLY`). 표를 누르면 오른쪽에 칸 설명이 나옵니다.
 - 표 이름 앞의 `public.`은 떼고 그립니다.
 - **한글 이름(`--ko`):** Liam은 note를 오른쪽 패널에만 보여 줍니다. `--ko`를 주면 그림 위 이름을 표는 `[v1.0·가칭] 위탁 문서 동의 · organization_agreements`, 칸은 `문서 종류 · document_kind`처럼 바꿉니다. 표보다 나중 버전에 더하는 칸은 `[v1.3부터] 무효 표시 시각 · invalidated_at`처럼 보입니다. 이름은 note 첫 마디에서 뽑으므로 4장의 note 규칙을 지켜야 제대로 나옵니다.
+- **개발 서버 화면(`site`):** 목차 페이지와 보기 10개를 한글 이름·코드 이름 두 벌로 만듭니다. 보기는 전체, `views.json`의 영역 묶음, 버전 구간입니다.
+  - 아직 설계가 없는 다른 영역의 표(`[외부]` note)는 '외부_' 자리표시 표로 붙입니다. 그 영역의 DBML이 들어오면 자리표시는 저절로 빠집니다.
+  - 표 수 같은 숫자는 자동으로 셉니다. Liam 자산은 한 벌만 두고 보기마다 링크로 가리킵니다(약 5MB).
+  - 보는 사람의 브라우저는 Google Fonts와 Liam 도움말 그림·영상을 외부에서 받습니다. 분석·추적 코드는 없습니다.
+- 고르기·한글 이름·묶음 변환은 `docs/erd/erd_views.py`(python3 표준 라이브러리만)가 합니다.
 - **설계 그림:** DBML 파일을 모두 합쳐 PostgreSQL SQL로 바꾸고(파일마다 따로 바꾸면 다른 파일을 가리키는 `Ref`에서 실패), 포트를 열지 않는 임시 PostgreSQL에 넣은 뒤 그립니다. 설계 SQL이 실제 PostgreSQL에 들어가는지도 이때 확인됩니다. 임시 DB는 끝나면 지워집니다.
 - **실제 그림:** docker compose의 `db`에서 읽습니다. 로컬 DB에는 가짜 데이터만 두고, 스키마만 읽습니다.
 - **왜 tbls를 거치나:** Liam은 DBML을 읽지 못하고, SQL을 바로 읽으면 큰 파일에서 표·칸 설명과 인덱스를 빠뜨립니다. 그래서 DB 카탈로그를 tbls로 JSON으로 뽑아 Liam에 줍니다.
