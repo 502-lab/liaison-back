@@ -1,0 +1,20 @@
+# 보안 핵심 경로를 바꾼 PR에 '보안-핵심' 라벨을 자동으로 붙인다(법무 12/2, .github/labeler.yml).
+# pull_request_target이지만 PR 코드를 내려받지 않고 바뀐 파일 목록만 본다(라벨 설정은 main 것을 씀).
+name: Security core label
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  label:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/labeler@v7
+        with:
+          # 한 번 붙은 라벨은 뒤 커밋에서 그 파일을 되돌려도 떼지 않는다(배포 전 목록에서 빠지지 않게).
+          sync-labels: false
