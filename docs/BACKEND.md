@@ -88,6 +88,7 @@ com.liaison
   - `scheduler/<작업>`은 자기 repository(또는 JdbcTemplate)를 두고 별도 EntityManagerFactory·트랜잭션 관리자에 묶습니다.
   - 둘 다 쓰는 규칙(삭제 예정일 계산, 보관 기간 표 등)은 repository 없는 순수 코드로 도메인에 둡니다.
 - 다른 패키지가 예약 작업 DataSource를 주입받으면 아키텍처 테스트가 실패합니다.
+- 예약 작업을 처음 만드는 PR에는 학원 둘을 둔 테스트를 같이 올립니다. 한 학원의 작업이 다른 학원 데이터를 지우지 않는지, 다른 학원 사람에게 알림을 보내지 않는지 봅니다. 리뷰어가 확인합니다.
 - 꺼진 출시 버전의 예약 작업은 돌지 않습니다(9장).
 
 | 패키지 | 작업 |
@@ -147,7 +148,7 @@ com.liaison
   | `deletion` | deletion, retention |
   | `access-log` | accesslog, audit |
 
-  - 보안 핵심 패키지를 처음 만드는 PR에는 그 태그가 붙은 테스트를 함께 올립니다. 없으면 CI가 실패합니다.
+  - 보안 핵심 패키지를 처음 만드는 PR에는 같은 이름 패키지의 테스트에 그 태그를 붙여 함께 올립니다. 없으면 CI가 실패합니다. 다른 패키지의 테스트로는 통과하지 않습니다(예: `scheduler/deletion`은 `scheduler/deletion` 테스트에 `security-isolation`과 `deletion` 둘 다).
 - **목록을 바꿀 때:** 패키지를 새로 만들거나 이름을 바꾸면 이 장, `.github/CODEOWNERS`, `.github/labeler.yml`, `backend-ci.yml`의 묶음 확인을 한 PR에서 함께 고칩니다. 네 곳이 같은 목록이어야 합니다.
 
 ## 7. 시간(Clock)
