@@ -82,7 +82,7 @@ jobs:
               fi
             done
           }
-          check security-isolation auth security membership permission
+          check security-isolation auth security membership permission scheduler
           check consent consent
           check deletion deletion retention
           check access-log accesslog audit
