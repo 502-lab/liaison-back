@@ -66,7 +66,8 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # 보안 핵심 패키지가 생겼는데 그 묶음 태그가 붙은 테스트가 하나도 없으면 실패한다.
+      # 보안 핵심 패키지가 생겼는데 같은 이름 패키지의 테스트에 그 묶음 태그가 하나도 없으면 실패한다.
+      # 다른 패키지의 테스트로는 통과하지 않는다(예: auth 테스트만으로 scheduler가 통과하지 않음, 법무 12/2 권고).
       # 아직 패키지가 없는 묶음은 건너뛴다(코드가 생기는 PR부터 테스트를 함께 요구).
       - name: Security core test presence check
         run: |
@@ -75,8 +76,8 @@ jobs:
             tag=$1; shift
             for pkg in "$@"; do
               if [ -d src/main/java/com/liaison ] && find src/main/java/com/liaison -type d -name "$pkg" | grep -q .; then
-                if ! grep -rqsF "@Tag(\"$tag\")" src/test/java; then
-                  echo "::error::$pkg 패키지가 있는데 @Tag(\"$tag\") 테스트가 없습니다. 보안 핵심 테스트를 함께 올려 주세요."
+                if ! find src/test/java -type d -name "$pkg" -exec grep -rlsF "@Tag(\"$tag\")" {} + 2>/dev/null | grep -q .; then
+                  echo "::error::$pkg 패키지가 있는데 같은 이름 패키지의 테스트에 @Tag(\"$tag\")가 없습니다. 보안 핵심 테스트를 함께 올려 주세요."
                   bad=1
                 fi
               fi
