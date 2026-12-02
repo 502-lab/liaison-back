@@ -148,7 +148,8 @@ com.liaison
   | `deletion` | deletion, retention |
   | `access-log` | accesslog, audit |
 
-  - 보안 핵심 패키지를 처음 만드는 PR에는 같은 이름 패키지의 테스트에 그 태그를 붙여 함께 올립니다. 없으면 CI가 실패합니다. 다른 패키지의 테스트로는 통과하지 않습니다(예: `scheduler/deletion`은 `scheduler/deletion` 테스트에 `security-isolation`과 `deletion` 둘 다).
+  - 보안 핵심 패키지를 처음 만드는 PR에는 같은 경로의 테스트 패키지(`src/test/...`)에 그 태그를 붙인 테스트를 함께 올립니다. 없으면 CI가 실패합니다. 이름이 같은 다른 패키지의 테스트로는 통과하지 않습니다.
+  - 예: `scheduler/deletion`이 생기면 `src/test/.../scheduler/deletion`의 테스트에 `deletion`을 붙입니다. `security-isolation`은 `scheduler/` 아래 테스트에 있으면 됩니다. 작업마다 학원 둘 테스트가 있는지는 리뷰에서 봅니다(2장 `scheduler`).
 - **목록을 바꿀 때:** 패키지를 새로 만들거나 이름을 바꾸면 이 장, `.github/CODEOWNERS`, `.github/labeler.yml`, `backend-ci.yml`의 묶음 확인을 한 PR에서 함께 고칩니다. 네 곳이 같은 목록이어야 합니다.
 
 ## 7. 시간(Clock)
