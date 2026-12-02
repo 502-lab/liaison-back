@@ -16,11 +16,86 @@
 - 예약어나 Java 기본 클래스와 겹치는 이름은 쓰지 않습니다. 예: 반은 `Class`가 아니라 `ClassGroup`
 
 ## 2. 패키지 구조
-<!-- 작성 전 -->
-꼭 넣을 것:
-- 도메인별 패키지와 계층(컨트롤러·서비스·리포지토리·DTO)을 어떻게 나누는지
-- 공통 패키지(`global`: 응답, 오류, 시간)에 무엇을 두는지
-- 보안 핵심 패키지 이름. 6장의 경로 목록과 맞아야 합니다.
+
+기능(도메인)별로 먼저 나누고, 그 안을 계층으로 나눕니다. 보안 핵심 경로를 패키지 이름으로 잡기 때문입니다(6장). 패키지 이름은 가칭이고 해당 WBS 설계 때 확정합니다. 단 보안 핵심 이름 10개(6장)는 확정입니다.
+
+```
+com.liaison
+├─ global/        공통(도메인 규칙은 두지 않음)
+├─ <도메인>/      auth, membership, homework …
+│   ├─ controller/   HTTP 입구
+│   ├─ service/      트랜잭션 경계, 권한 판정 입구
+│   ├─ repository/   Spring Data JPA
+│   ├─ domain/       엔티티·enum·값 객체
+│   └─ dto/          요청·응답 record (request/, response/)
+├─ client/        바깥 서비스 연결
+└─ scheduler/     학원을 넘나드는 예약 작업(보안 핵심)
+```
+
+### 계층 규칙
+- **controller:** 요청 검증(`@Valid`)과 service 호출만 합니다. 엔티티를 응답으로 내보내지 않고 응답 DTO로 바꿉니다.
+- **service:** 트랜잭션 경계입니다. 권한 판정도 service 입구에서 합니다(`permission`, 4장).
+  - 학원 범위 값(`app.org_ids`·`app.user_id`)은 트랜잭션이 시작될 때 `global/security`의 공통 처리가 넣습니다. service 코드가 `set_config`를 직접 부르지 않습니다.
+- **repository:** 학원 데이터를 다루는 메서드는 `organizationId`를 인자로 받습니다(4장).
+- **도메인 사이:** 다른 도메인이 필요하면 그 도메인의 service를 부릅니다. 다른 도메인의 repository를 직접 쓰지 않고, 순환 참조를 만들지 않습니다. 예외는 `scheduler`입니다(아래).
+- 이 규칙은 아키텍처 테스트로 확인합니다. 테스트는 `global/security`에 둡니다. 범위는 1.0.x 설계 때 정합니다.
+
+### `global`
+| 패키지 | 두는 것 |
+|---|---|
+| `global/error` | `ErrorCode`, `BusinessException`, `GlobalExceptionHandler`. 예외는 여기 한 곳에서 응답으로 바꿉니다(3장) |
+| `global/response` | `ApiResponse` |
+| `global/time` | 주입 `Clock`(`ClockConfig`), 한국 시간 업무 계산(`AppTime`)(7장) |
+| `global/text` | 글 입력 NFC 정규화 유틸. JSON 본문, 쿼리·경로 값, 일괄 등록 파서가 모두 이 유틸 하나를 씁니다 |
+| `global/config` | Jackson(문자열 NFC 역직렬화기), 쿼리·경로 값 NFC 변환(`Converter`), JPA(`open-in-view=false`), 웹 설정 |
+| `global/release` | 출시 버전 게이트 표시와 검사, 기능 스위치 읽기, 메뉴 목록(9장, 1.0.46 설계 때) |
+| `global/security` | **보안 핵심.** Spring Security 설정, 서버 세션·쿠키, 요청마다 학원 범위 정하기, RLS 값 넣기, 운영 시작 검사, 아키텍처 테스트 |
+
+### 도메인
+| 패키지 | 맡는 것 | 처음 버전 |
+|---|---|---|
+| `auth` ● | 소셜 로그인(`auth/social`), 가입 진행 상태(`auth/signup`), 세션 시작·끝, 패스키, 인증 앱 OTP, 인증 승인 요청 | v1.0 |
+| `user` | 계정, 기기 토큰, 계정 삭제 요청 받기 | v1.0 |
+| `organization` | 학원, 학원 설정·대표번호, 요금제·잠금, 해지 요청 기록 | v1.0 |
+| `membership` ● | 소속·역할·상태, 초대 링크, 원장 승인, 담당 배정·책임 넘김, 보호자 연결(`membership/guardian`), 인수인계(`membership/handover`) | v1.0 |
+| `permission` ● | 역할·같은 과목 담당 권한 판정 도우미. 클래스·메서드 이름은 1.0.24a 설계 때 | v1.0 |
+| `consent` ● | 동의서 문서·항목, 개인정보 동의, 약관 동의, 선생님 가입 고지, 14세 미만 서면 동의, 위탁 문서 동의(`consent/agreement`) | v1.0 |
+| `accesslog` ● | 접근 기록(남기는 위치는 1.0.24b 설계 때) | v1.0 |
+| `audit` ● | 권한 변경 기록, 기능 스위치·켠 버전 목록 변경 기록 | v1.0 |
+| `deletion` ● | 삭제 실행 기록·지운 ID 목록, 삭제 예정일 계산과 보관 기간 표(`deletion/retention`) | v1.0 |
+| `privacy` | 열람·정정·삭제·처리정지 요청, 학생 데이터 내보내기 | v1.0 |
+| `homework` · `submission` · `performance` · `textbook` · `notification` · `operator` | 숙제 · 제출 · 수행 기록 · 교재·진도 · 알림·알림함 · 운영자 안내·운영자 전용 API | v1.0 |
+| `exam` · `memo` · `counseling` · `atrisk` · `dashboard` · `classgroup` · `notice` | 시험 점수 · 선생님 메모 · 상담 · 주의 학생 · 대시보드 · 반 · 공지 | v1.1~v1.3 |
+| `report` · `schedule` · `attendance` · `screening` · `analysis` · `message` | PDF 리포트 · 공유 일정 · 출결 · AI 판독 · 유형 분석 · 메시지 | v2.2~v3.2 |
+
+- ●는 보안 핵심입니다(6장).
+- 즉시 삭제(원장 거절, 취소된 숙제의 사진, 만 14세 미만 등)는 그 도메인이 합니다. 지운 ID 기록만 `deletion`을 한 방향으로 부릅니다.
+- 학원 기기 인증의 위치(`auth/device` 또는 `attendance`)는 2.3.1 설계 때 정합니다.
+
+### `client`
+| 패키지 | 맡는 것 |
+|---|---|
+| `client/push` | 앱 푸시(FCM), 웹 푸시 |
+| `client/storage` | 사진 저장소 서명 주소 |
+| `client/ai` | 외부 AI(v3.0, 업체는 처리방침을 정할 때) |
+
+- 소셜 로그인 연결은 인증이라 `auth/social`에 둡니다(보안 핵심).
+- 바깥으로 보내는 값의 개인정보 규칙(푸시 고정 문구 등)은 부르는 service가 지킵니다.
+
+### `scheduler`
+- 학원을 넘나드는 예약 작업만 둡니다. 별도 DB 역할·DataSource를 쓰고(4장), 중복 실행은 ShedLock(JDBC)으로 막습니다.
+- **도메인 service·repository를 부르지 않습니다.** 그것들은 요청 경로 DataSource에 묶여 있어서, 부르면 학원 범위 값 없이 요청 역할로 가 RLS에 0행이 나옵니다.
+  - `scheduler/<작업>`은 자기 repository(또는 JdbcTemplate)를 두고 별도 EntityManagerFactory·트랜잭션 관리자에 묶습니다.
+  - 둘 다 쓰는 규칙(삭제 예정일 계산, 보관 기간 표 등)은 repository 없는 순수 코드로 도메인에 둡니다.
+- 다른 패키지가 예약 작업 DataSource를 주입받으면 아키텍처 테스트가 실패합니다.
+- 꺼진 출시 버전의 예약 작업은 돌지 않습니다(9장).
+
+| 패키지 | 작업 |
+|---|---|
+| `scheduler/config` | 별도 DataSource·EntityManagerFactory·트랜잭션 관리자, ShedLock |
+| `scheduler/deletion` | 자동 삭제 |
+| `scheduler/notification` | 리마인드, 미제출 통보, 미기록 알림 |
+| `scheduler/atrisk` | 주의 학생 하루 판정(v1.2) |
 
 ## 3. 오류 응답 구현
 <!-- 작성 전 -->
@@ -52,10 +127,28 @@
 - 되돌릴 수 없는 변경(DROP, 대량 UPDATE·DELETE)을 쓸 때의 확인 절차
 
 ## 6. 보안 핵심 경로
-<!-- 작성 전 -->
-꼭 넣을 것:
-- 운영자 승인이 필요한 경로 목록(권한·격리, 동의, 삭제, 접근 기록, 로그 설정, DB 마이그레이션)
-- 저장소 규칙 세트, `.github/CODEOWNERS`와 같은 목록이어야 합니다. 패키지를 새로 만들거나 이름을 바꾸면 규칙 세트도 함께 고치도록 운영자에게 알립니다.
+
+권한·격리, 동의, 자동 삭제, 접근 기록과 로그 설정, DB 마이그레이션이 대상입니다.
+
+- **경로**
+  - `src/main/resources/db/migration/`, `src/main/resources/logback*.xml`
+  - 아래 이름 10개의 패키지. 경로 어디에 있든 보안 핵심입니다(예: `global/security`, `scheduler/deletion`).
+    `auth`, `security`, `membership`, `permission`, `consent`, `deletion`, `retention`, `accesslog`, `audit`, `scheduler`
+  - 보안 핵심 코드는 이 이름 아래에만 둡니다. 보안 핵심이 아닌 코드에는 이 이름을 쓰지 않습니다.
+- **승인:** 작성자가 아닌 백엔드 코드 소유자 한 명이 승인합니다. 운영자가 꼭 승인하는 곳은 월 운영자 접근 요약 하나입니다(`.github/CODEOWNERS` 머리).
+  - 실제 데이터를 처리하기 전(WBS 1.3.36)에는 학원에서 일하지 않는 백엔드 코드 소유자의 승인을 다시 요구합니다.
+- **라벨:** 이 경로와 그 테스트를 바꾼 PR에는 `보안-핵심` 라벨이 자동으로 붙습니다(`.github/labeler.yml`). 운영자는 운영 배포 전에 라벨이 붙은 병합 PR 목록을 봅니다.
+- **테스트:** 묶음마다 JUnit 태그를 붙이고, CI 필수 검사 `security-core-tests`가 돌립니다(`./gradlew securityCoreTest`).
+
+  | 태그 | 패키지 |
+  |---|---|
+  | `security-isolation` | auth, security, membership, permission, scheduler |
+  | `consent` | consent |
+  | `deletion` | deletion, retention |
+  | `access-log` | accesslog, audit |
+
+  - 보안 핵심 패키지를 처음 만드는 PR에는 그 태그가 붙은 테스트를 함께 올립니다. 없으면 CI가 실패합니다.
+- **목록을 바꿀 때:** 패키지를 새로 만들거나 이름을 바꾸면 이 장, `.github/CODEOWNERS`, `.github/labeler.yml`, `backend-ci.yml`의 묶음 확인을 한 PR에서 함께 고칩니다. 네 곳이 같은 목록이어야 합니다.
 
 ## 7. 시간(Clock)
 <!-- 작성 전 -->
