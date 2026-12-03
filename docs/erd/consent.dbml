@@ -63,7 +63,7 @@ Table membership_consents {
   actor varchar(20) [not null, note: '입력 주체. SELF / DIRECTOR / OPERATOR']
   entered_by_membership_id uuid [note: '입력한 원장. → [외부] `memberships.id` 참조 예정(복합 FK). actor = DIRECTOR일 때']
   entered_by_user_id uuid [note: '입력한 운영자. → [외부] `users.id` 참조 예정(단일 FK). actor = OPERATOR일 때']
-  guardian_consent_form_id uuid [note: '14세 미만 서면 동의서. v1.3 · NULL 허용. → `guardian_consent_forms.id` (복합 FK). 같은 서류로 고른 항목들이 같은 값']
+  guardian_consent_form_id uuid [note: '14세 미만 서면 동의서. v1.3 · NULL 허용. → `guardian_consent_forms.id` (3칸 복합 FK: (organization_id, membership_id, guardian_consent_form_id) → (organization_id, student_id, id). 같은 학원의 다른 학생 동의서를 가리키지 못함. NULL이면 검사하지 않음(MATCH SIMPLE)). 같은 서류로 고른 항목들이 같은 값. 이 칸이 있으면 서면·원장 입력만(ck_membership_consents_guardian_consent_form)']
   guardian_link_id uuid [note: '보호자 연결. v2.3 · NULL 허용. → [외부] `guardian_links.id` 참조 예정(복합 FK). 보호자 등원 알림 동의는 보호자 연결 단위']
   consented_at timestamptz [not null, note: '동의 시각. 전자 = 누른 시각, 서면 = 원장이 입력한 시각']
   os_name varchar(20) [note: 'OS 종류. 전자 동의만']
@@ -77,7 +77,7 @@ Table membership_consents {
   Indexes {
     (membership_id, consent_type, consented_at)
   }
-  Note: '개인정보 동의 이력(소속 단위, 항목 하나당 한 행) · v1.0 · MembershipConsent. 쌓기만 함. UPDATE는 withdrawn_at·withdraw_channel·withdrawn_by_membership_id·invalidated_at만 허용하고, BEFORE UPDATE 트리거로 이 4칸이 NULL에서 값으로만 바뀌게 함. CHECK (withdrawn_at IS NULL OR agreed). 지금 상태 = (소속, 종류, 보호자 연결)별 최신 행 하나만 보고, 그 행이 agreed이고 철회·무효가 아니면 동의. guardian_link_id는 보호자 등원 알림 동의(v2.3)일 때만 채우고 그 밖에는 NULL(개발 총괄 11/22). 학생 데이터와 함께 삭제'
+  Note: '개인정보 동의 이력(소속 단위, 항목 하나당 한 행) · v1.0 · MembershipConsent. 쌓기만 함. UPDATE는 withdrawn_at·withdraw_channel·withdrawn_by_membership_id·invalidated_at만 허용하고, BEFORE UPDATE 트리거로 이 4칸이 NULL에서 값으로만 바뀌게 함. CHECK (withdrawn_at IS NULL OR agreed). 지금 상태 = (소속, 종류, 보호자 연결)별 최신 행 하나만 보고, 그 행이 agreed이고 철회·무효가 아니면 동의. guardian_link_id는 보호자 등원 알림 동의(v2.3)일 때만 채우고 그 밖에는 NULL(개발 총괄 11/22). CHECK ck_membership_consents_guardian_consent_form: guardian_consent_form_id IS NULL OR (method = ’WRITTEN’ AND actor = ’DIRECTOR’). 14세 미만 동의는 법정대리인 서면을 원장이 입력하는 것뿐이기 때문(선택 항목을 켤 때도 같음, 말·전화 철회는 기존 행에 withdraw_channel을 채우는 것이라 부딪히지 않음). 반대 방향(서면·원장 입력이면 동의서 필수)은 두지 않음: 동의서 표가 v1.3이라 그 전 행까지 막게 됨(개발 총괄 11/23). 학생 데이터와 함께 삭제'
 }
 
 Table guardian_consent_forms {
@@ -97,6 +97,7 @@ Table guardian_consent_forms {
   created_at timestamptz [not null, default: `now()`]
   Indexes {
     (organization_id, id) [unique]
+    (organization_id, student_id, id) [unique, note: 'membership_consents가 그 학생의 동의서만 가리키게 하는 3칸 복합 FK의 대상(개발 총괄 11/23)']
     (student_id, entered_at)
   }
   Note: '14세 미만 법정대리인 서면 동의서(원장이 입력) · v1.3 · 가칭. 원본·사진 업로드와 법정대리인 전화번호는 받지 않음. 학생 데이터와 함께 삭제'
@@ -118,6 +119,7 @@ Table teacher_notice_acknowledgements {
 Ref: consent_document_items.consent_document_id > consent_documents.id
 Ref: terms_consents.consent_document_id > consent_documents.id
 Ref: membership_consents.consent_document_id > consent_documents.id
-Ref: membership_consents.(organization_id, guardian_consent_form_id) > guardian_consent_forms.(organization_id, id)
+// 동의서를 가리키는 행은 그 학생 소속이어야 하므로 학원·학생·동의서 3칸으로 잇는다(개발 총괄 11/23). 보호자 본인 항목은 동의서를 가리키지 않는다.
+Ref: membership_consents.(organization_id, membership_id, guardian_consent_form_id) > guardian_consent_forms.(organization_id, student_id, id)
 Ref: guardian_consent_forms.consent_document_id > consent_documents.id
 Ref: teacher_notice_acknowledgements.consent_document_id > consent_documents.id
