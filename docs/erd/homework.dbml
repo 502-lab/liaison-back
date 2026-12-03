@@ -47,7 +47,7 @@ Table worksheet_files {
     (organization_id, id) [unique]
     (organization_id, uploaded_by)
   }
-  Note: '학습지 파일 · v1.3 · WorksheetFile. CHECK ck_worksheet_files_page_count: page_count >= 1. 파일은 한 번만 저장하고 여러 숙제가 가리킴(homework_worksheet_files). 숙제마다 마감 후 30일에 그 숙제의 연결을 지우고, 연결이 하나도 남지 않으면 파일과 이 행을 지움(deletion_runs WORKSHEET_FILES). 부여 전에 올렸다가 붙이지 않은 파일도 연결이 없으므로 같은 작업이 지움(올린 뒤 얼마 만에 지울지는 해당 WBS 설계 때). 올린 뒤 파일을 고치지 않음(바꾸려면 새로 올림). PDF는 문서 정보(작성자 등)를 지우고 저장(PRIVACY_RULES 1장). 파일 백업은 다른 파일과 같은 규칙(1.0.18). RLS: 요청 경로 역할은 SELECT·INSERT만, 지우기는 삭제 작업 역할만. 학원 해지 때 파기'
+  Note: '학습지 파일 · v1.3 · WorksheetFile. CHECK ck_worksheet_files_page_count: page_count >= 1. 파일은 한 번만 저장하고 여러 숙제가 가리킴(homework_worksheet_files). 숙제마다 마감 후 30일에 그 숙제의 연결을 지우고, 연결이 하나도 남지 않으면 파일과 이 행을 지움(deletion_runs WORKSHEET_FILES). 부여 전에 올렸다가 붙이지 않은 파일은 올린 뒤 하루 안에 같은 작업이 지움(정확한 값은 해당 WBS 설계 때 정하되 하루를 넘기지 않음, 법무 12/3). 올린 뒤 파일을 고치지 않음(바꾸려면 새로 올림). PDF는 문서 정보(작성자 등)를 지우고 저장(PRIVACY_RULES 1장). 파일 저장소는 백업하지 않고 버전 관리를 끔(PRIVACY_RULES 3장). RLS: 요청 경로 역할은 SELECT·INSERT만, 지우기는 삭제 작업 역할만. 학원 해지 때 파기'
 }
 
 Table homework_phrases {
