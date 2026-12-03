@@ -25,7 +25,10 @@ Table problem_analyses {
   problem_type varchar(50) [note: '유형 코드']
   analyzed_at timestamptz [not null, note: '분석 시각']
   created_at timestamptz [not null, default: `now()`]
-  Note: '유형 분석(문항 번호·정오·유형만) · v3.1 · 가칭. 문제 지문은 저장하지 않음. AI 판독 동의 학생의 제출만. 삭제 계기는 AI 판독 결과와 같게: 동의 철회하면 즉시, 학생이 사진 묶음을 바꾸면 그 제출의 분석도, 숙제·학생 데이터와 함께 삭제, 프리미엄이 끝나면 숨기기만(보관 문구라 3.1.1 설계 때 법무 확인)'
+  Indexes {
+    (organization_id, submission_id, problem_number) [note: '제출 단위 조회. 제출 복합 FK 인덱스도 겸함. 유일로 할지는 3.1.1 설계 때(사진이 여러 장이면 번호가 겹칠 수 있음, 개발 총괄 11/23)']
+  }
+  Note: '유형 분석(문항 번호·정오·유형만) · v3.1 · 가칭. 문제 지문은 저장하지 않음. AI 판독 동의 학생의 제출만. 삭제 계기는 AI 판독 결과와 같게: 동의 철회하면 즉시, 학생이 사진 묶음을 바꾸면 그 제출의 분석도, 숙제·학생 데이터와 함께 삭제, 프리미엄이 끝나면 숨기기만(AI 판독 결과와 같은 보관은 법무 확인 11/22, 용어집 보관표)'
 }
 
 Table retake_requests {

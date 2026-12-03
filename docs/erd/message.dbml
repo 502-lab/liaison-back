@@ -3,9 +3,9 @@
 Table message_threads {
   id uuid [pk, note: '서버에서 UUID v7']
   organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
-  member_id uuid [not null, note: '학생 또는 보호자 소속. → [외부] `memberships.id` 참조 예정(복합 FK)']
+  member_id uuid [note: '학생 또는 보호자 소속. → [외부] `memberships.id` 참조 예정(복합 FK). 만들 때는 늘 채움. 신고가 열린 채 그 소속이 지워지면 비움(ON DELETE SET NULL (member_id), 법무 L-36)']
   staff_id uuid [not null, note: '담당 선생님 또는 원장 소속. → [외부] `memberships.id` 참조 예정(복합 FK)']
-  student_id uuid [not null, note: '어느 학생의 대화인지. → [외부] `memberships.id` 참조 예정(복합 FK). 학생 대화면 member_id와 같음, 보호자 대화면 자녀']
+  student_id uuid [note: '어느 학생의 대화인지. → [외부] `memberships.id` 참조 예정(복합 FK). 학생 대화면 member_id와 같음, 보호자 대화면 자녀. 만들 때는 늘 채움. 신고가 열린 채 그 소속이 지워지면 비움(ON DELETE SET NULL (student_id), 법무 L-36)']
   member_last_read_at timestamptz [note: '학생·보호자가 마지막으로 읽은 시각. 안 읽음 수 계산']
   staff_last_read_at timestamptz [note: '선생님·원장이 마지막으로 읽은 시각']
   last_message_at timestamptz [note: '마지막 메시지 시각. 목록 정렬']
@@ -15,14 +15,15 @@ Table message_threads {
     (organization_id, id) [unique]
     (organization_id, member_id, staff_id, student_id) [unique]
   }
-  Note: '대화(한 학원 안에서 두 사람 사이에 하나, 보호자 대화는 자녀마다 하나) · v3.2 · 가칭. 학생끼리·선생님끼리·원장과 선생님 사이·다른 학원과는 만들지 않음(서버 검사). 과목마다 나누지 않음. 원장이 남의 대화를 열면 access_logs에 남기고 읽음 시각은 바꾸지 않음. 담당이 끝났거나 퇴사한 선생님 대화는 읽기만, 보호자 열람이 꺼진 동안 보호자 쪽에서 숨김(모두 계산). 보호자 연결이 지워지면 GUARDIAN_LINKS 작업이 그 보호자·자녀 대화를 메시지·차단과 함께 지움'
+  Note: '대화(한 학원 안에서 두 사람 사이에 하나, 보호자 대화는 자녀마다 하나) · v3.2 · 가칭. 학생끼리·선생님끼리·원장과 선생님 사이·다른 학원과는 만들지 않음(서버 검사). 과목마다 나누지 않음. 원장이 남의 대화를 열면 access_logs에 남기고 읽음 시각은 바꾸지 않음. 담당이 끝났거나 퇴사한 선생님 대화는 읽기만, 보호자 열람이 꺼진 동안 보호자 쪽에서 숨김(모두 계산). 보호자 연결이 지워지면 GUARDIAN_LINKS 작업이 그 보호자·자녀 대화를 메시지·차단과 함께 지움. 신고 보류(법무 L-36 11/23): 신고가 열린 대화의 메시지는 퇴원·탈퇴·보호자 연결 해제의 30일 삭제보다 보류가 우선이고, 그 학생의 다른 데이터는 원래 기한대로 지움. FK 동작은 행마다 조건을 줄 수 없으므로 삭제 작업(MEMBERSHIP_DATA·GUARDIAN_LINKS)이 열린 신고가 없는 대화를 먼저 지우고 그다음 소속을 지움. 남은 대화(신고가 열린 것)만 사람 칸(member_id·student_id, messages.sender_id)이 SET NULL로 비고, 학원 칸은 비우지 않음. 보류로 남은 대화(사람 칸이 하나라도 비었거나, 보호자 대화인데 그 보호자·자녀 연결이 지워진 것)는 신고 처리(원장, 원장 대상 신고는 운영자) 말고는 열리지 않고, 열 때마다 access_logs에 남김(대상 종류 값은 1.0.24b). 처리가 끝나면 원래 삭제일이 지난 대화는 1년을 기다리지 않고 다음 MESSAGES 작업이 지움: 보류로 남은 대화 가운데 열린 신고가 없는 것(사람 칸이 비었거나 연결이 없다는 것이 곧 원래 삭제일이 지났다는 뜻이라 새 칸 없음). 퇴사한 선생님은 소속 행이 남아 member_id·staff_id가 비지 않으므로 이 규칙에 걸리지 않고 원래대로 1년 보관. 학원이 해지하면 보류 중이어도 ORGANIZATION_PURGE가 학원 데이터와 같이 파기(개발 총괄 11/23)'
 }
 
 Table messages {
   id uuid [pk, note: '서버에서 UUID v7']
   organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
   thread_id uuid [not null, note: '대화. → `message_threads.id` (복합 FK)']
-  sender_id uuid [not null, note: '보낸 사람 소속. → [외부] `memberships.id` 참조 예정(복합 FK)']
+  sender_id uuid [note: '보낸 사람 소속. → [외부] `memberships.id` 참조 예정(복합 FK). 보낼 때는 늘 채움. 신고가 열린 채 그 소속이 지워지면 비움(ON DELETE SET NULL (sender_id), 법무 L-36)']
+  sender_role varchar(20) [not null, note: '보낸 쪽 역할. STUDENT / GUARDIAN / TEACHER / DIRECTOR (가칭). 보낼 때 서버가 채움. sender_id가 비어도 남아 신고 처리 때 누가 쓴 글인지 역할로 보임(법무 L-36 11/23). 원장 겸 선생님이 보낼 때 어느 값인지는 3.2.1 설계 때']
   body varchar(1000) [not null, note: '글. 1000자(W-T-MSG-01·A-S-MSG-02·A-G-MSG-03, PM 11/21). 고치거나 지울 수 없음']
   outside_contact_hours boolean [not null, note: '연락 시간 밖에 보냈는지. 연락 시간 밖 표시']
   created_at timestamptz [not null, default: `now()`]
@@ -30,7 +31,7 @@ Table messages {
     (organization_id, id) [unique]
     (organization_id, thread_id, created_at)
   }
-  Note: '메시지 한 건(글만) · v3.2 · 가칭. 요청 경로 역할은 SELECT·INSERT만(고치기·지우기는 DB 권한으로 막음), 보관 삭제는 작업 역할. 보낸 날부터 1년. 퇴원·탈퇴·보호자 연결 해제는 30일, 학원 해지는 학원 데이터와 같이. 신고가 열려 있는 대화는 처리가 끝날 때까지 남김. 사진은 다음 버전(보호 장치 뒤)이라 칸을 두지 않음. 푸시는 고정 문구. 해지 내보내기에 넣지 않음'
+  Note: '메시지 한 건(글만) · v3.2 · 가칭. 요청 경로 역할은 SELECT·INSERT만(고치기·지우기는 DB 권한으로 막음), 보관 삭제는 작업 역할. 보낸 날부터 1년. 퇴원·탈퇴·보호자 연결 해제는 30일, 학원 해지는 학원 데이터와 같이. 신고가 열려 있는 대화는 처리가 끝날 때까지 남기고, 보류 중 본문은 신고 처리에만 씀(보류·처리 뒤 삭제 순서는 message_threads, 법무 L-36). 사진은 다음 버전(보호 장치 뒤)이라 칸을 두지 않음. 푸시는 고정 문구. 해지 내보내기에 넣지 않음'
 }
 
 Table message_reports {
@@ -69,7 +70,7 @@ Table message_blocks {
   Indexes {
     (organization_id, thread_id) [unique]
   }
-  Note: '차단(학생·보호자만) · v3.2 · 가칭. 다시 차단하면 같은 행의 blocked_at을 지금으로 바꾸고 unblocked_at을 비우며, 1년은 다음에 풀 때부터 새로 셈. 보관(PM·법무 11/21): 차단하는 동안 유지하고 차단을 푼 날부터 1년에 LOG_EXPIRY가 지움. 어느 한쪽 소속이나 보호자 연결이 지워지면 함께 삭제: 학생 퇴원·차단한 사람 소속 삭제는 CASCADE, 보호자 연결 해제는 GUARDIAN_LINKS 작업이 그 보호자·자녀 대화를 지울 때 CASCADE, 선생님·원장 퇴사는 소속 행이 남아 CASCADE로 지워지지 않으므로 퇴사 23일째 MEMBERSHIP_DATA 작업이 그 사람이 staff_id인 대화의 차단 행을 지움. 학원이 해지하면 파기. 차단하면 원장에게 알림(원장이 차단되면 운영 콘솔 목록). 차단된 쪽에는 이유 없는 고정 문구만'
+  Note: '차단(학생·보호자만) · v3.2 · 가칭. 다시 차단하면 같은 행의 blocked_at을 지금으로 바꾸고 unblocked_at을 비우며, 1년은 다음에 풀 때부터 새로 셈. 보관(PM·법무 11/21): 차단하는 동안 유지하고 차단을 푼 날부터 1년에 LOG_EXPIRY가 지움. 어느 한쪽 소속이나 보호자 연결이 지워지면 함께 삭제: 학생 퇴원·차단한 사람 소속 삭제는 CASCADE, 보호자 연결 해제는 GUARDIAN_LINKS 작업이 그 보호자·자녀 대화를 지울 때 CASCADE, 선생님·원장 퇴사는 소속 행이 남아 CASCADE로 지워지지 않으므로 퇴사 23일째 MEMBERSHIP_DATA 작업이 그 사람이 staff_id인 대화의 차단 행을 지움. 신고 보류로 대화가 남아도 차단 행은 원래 기한에 지움(보류 대상은 메시지뿐, 법무 L-36): 삭제 작업이 열린 신고가 있어 남기는 대화는 차단 행만 지움. 학원이 해지하면 파기. 차단하면 원장에게 알림(원장이 차단되면 운영 콘솔 목록). 차단된 쪽에는 이유 없는 고정 문구만'
 }
 
 Table message_settings {
