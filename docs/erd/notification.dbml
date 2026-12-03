@@ -1,4 +1,4 @@
-// 영역: 알림 — 알림·알림 항목, 운영자 안내와 받는 사람
+// 영역: 알림 — 알림·알림 항목, 운영자 안내와 받는 사람·받는 역할
 
 Table notifications {
   id uuid [pk, note: '서버에서 UUID v7']
@@ -36,7 +36,7 @@ Table notification_items {
 Table operator_announcements {
   id uuid [pk, note: '서버에서 UUID v7']
   body text [not null, note: '알림함 본문. 푸시는 고정 문구']
-  audience_kind varchar(20) [not null, note: '대상 지정 방식. ALL / ORGANIZATIONS / USERS (가칭)']
+  audience_kind varchar(20) [not null, note: '대상 범위. ALL / ORGANIZATIONS / USERS (가칭). 받는 역할은 operator_announcement_audience_roles에 따로 둠(11/27)']
   created_by_user_id uuid [not null, note: '쓴 운영자. 값만 저장(FK 없음)']
   sent_at timestamptz [note: '보낸 시각']
   created_at timestamptz [not null, default: `now()`]
@@ -55,8 +55,20 @@ Table operator_announcement_recipients {
   Indexes {
     (operator_announcement_id, user_id) [unique]
   }
-  Note: '운영자 안내의 받는 사람별 발송·읽음 · v1.0 · 가칭. 알림함은 notifications와 이 테이블을 합쳐 보여 줌(공지와 따로 두는 것은 개발 확정). RLS가 없으므로 요청 경로는 늘 로그인한 계정 id로만 조회하고, 다른 계정의 안내를 읽지 못한다는 테스트를 둠'
+  Note: '운영자 안내의 받는 사람별 발송·읽음 · v1.0 · 가칭. 알림함은 notifications와 이 테이블을 합쳐 보여 줌(공지와 따로 두는 것은 개발 확정). RLS가 없으므로 요청 경로는 늘 로그인한 계정 id로만 조회하고, 다른 계정의 안내를 읽지 못한다는 테스트를 둠. 받는 사람은 보낼 때 정해 계정마다 한 행을 남김. 고른 역할 중 하나라도 가진 소속이 있는 계정이 대상이고, 그런 소속이 여럿이어도 1건. 범위가 ALL이고 역할 행이 없으면 소속 없는 계정을 포함한 모든 계정이 대상. 어느 소속 상태까지 받는지는 1.0.32 설계 때 정하되, 정지·삭제 예정 소속과 잠긴 학원의 소속도 받을 수 있어야 함(유출 통지 대상, 법무 11/27)'
+}
+
+Table operator_announcement_audience_roles {
+  id uuid [pk, note: '서버에서 UUID v7']
+  operator_announcement_id uuid [not null, note: '안내. → `operator_announcements.id`']
+  role varchar(20) [not null, note: '역할. MembershipRole (DIRECTOR / TEACHER / STUDENT / GUARDIAN)']
+  created_at timestamptz [not null, default: `now()`]
+  Indexes {
+    (operator_announcement_id, role) [unique]
+  }
+  Note: '운영자 안내의 받는 역할 · v1.0 · 가칭. 전역(운영자 전용). 역할마다 한 행이고, 행이 없으면 모든 역할. audience_kind가 ALL·ORGANIZATIONS일 때만 두고 USERS면 두지 않음(서버 검사). notice_audience_roles와 같은 모양. 운영자 안내와 같이 보낸 날부터 3년(11/27)'
 }
 
 Ref: notification_items.notification_id > notifications.id [delete: cascade]
 Ref: operator_announcement_recipients.operator_announcement_id > operator_announcements.id
+Ref: operator_announcement_audience_roles.operator_announcement_id > operator_announcements.id [delete: cascade]
