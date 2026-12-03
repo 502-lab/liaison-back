@@ -68,7 +68,7 @@ Table subprocessor_change_reminders {
   reminded_at timestamptz [not null, note: '안내 시각']
   recorded_by_user_id uuid [not null, note: '기록한 운영자. 값만 저장(FK 없음). 학원 파기 뒤 5년 남는 기록이라 운영자 계정 삭제에 묶지 않음(법무 12/3)']
   created_at timestamptz [not null, default: `now()`]
-  Note: '범위 밖 변경의 재안내 기록(운영자 입력) · v1.3 · 가칭. 보관은 재수탁자 변경 응답과 같게 봄(학원 데이터 파기일부터 5년, 법무 확인 대기). 학원 표와 FK로 잇지 않음'
+  Note: '범위 밖 변경의 재안내 기록(운영자 입력) · v1.3 · 가칭. 보관은 재수탁자 변경 응답과 같게 봄(학원 데이터 파기일부터 5년, 법무 12/3 확인). 학원 표와 FK로 잇지 않음'
 }
 
 Table organization_terminations {
