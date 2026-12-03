@@ -9,7 +9,7 @@ Table consent_documents {
   change_summary text [note: '조항별 요약. v2.0 · NULL 허용. v2.0 바뀐 내용 안내에 씀']
   effective_at timestamptz [not null, note: '적용일. 재동의 미응답 30일은 이 값에서 계산(학생마다 저장 안 함). 적용일이 지나야 앱·웹에 내려감']
   published_at timestamptz [note: '게시 시각. NULL = 게시 전 초안(앱·웹에 내려가지 않음). 게시한 행은 고치지 않고 새 버전으로']
-  published_by_user_id uuid [note: '게시한 운영자. → [외부] `users.id` 참조 예정(단일 FK)']
+  published_by_user_id uuid [note: '게시한 운영자. 값만 저장(FK 없음). 동의 문서는 지우지 않으므로 운영자 계정 삭제에 묶지 않음']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, note: '서버가 채움']
   Indexes {
@@ -61,8 +61,8 @@ Table membership_consents {
   document_hash varchar(64) [note: '최종 문안 해시. 학원명을 채운 문안의 SHA-256. 서면은 NULL']
   method varchar(20) [not null, note: '동의 방식. ELECTRONIC / WRITTEN']
   actor varchar(20) [not null, note: '입력 주체. SELF / DIRECTOR / OPERATOR']
-  entered_by_membership_id uuid [note: '입력한 원장. → [외부] `memberships.id` 참조 예정(복합 FK). actor = DIRECTOR일 때']
-  entered_by_user_id uuid [note: '입력한 운영자. → [외부] `users.id` 참조 예정(단일 FK). actor = OPERATOR일 때']
+  entered_by_membership_id uuid [note: '입력한 원장. → [외부] `memberships.id` 참조 예정(복합 FK). actor = DIRECTOR일 때. 삭제 동작은 NO ACTION(CASCADE 금지): 원장 소속이 지워져도 학생의 동의 증빙은 남아야 함. 이 칸은 UPDATE를 막아 두어 SET NULL도 쓰지 않음(법무 12/3)']
+  entered_by_user_id uuid [note: '입력한 운영자. 값만 저장(FK 없음). actor = OPERATOR일 때. 운영자 계정을 지워도 동의 증빙은 남음(법무 12/3)']
   guardian_consent_form_id uuid [note: '14세 미만 서면 동의서. v1.3 · NULL 허용. → `guardian_consent_forms.id` (복합 FK). 같은 서류로 고른 항목들이 같은 값']
   guardian_link_id uuid [note: '보호자 연결. v2.3 · NULL 허용. → [외부] `guardian_links.id` 참조 예정(복합 FK). 보호자 등원 알림 동의는 보호자 연결 단위']
   consented_at timestamptz [not null, note: '동의 시각. 전자 = 누른 시각, 서면 = 원장이 입력한 시각']
@@ -71,7 +71,7 @@ Table membership_consents {
   app_version varchar(30) [note: '앱 버전']
   withdrawn_at timestamptz [note: '철회 시각. 한 번만 채움']
   withdraw_channel varchar(20) [note: '철회를 받은 방법. APP / IN_PERSON / PHONE / WRITTEN / LINK_ENDED(v2.3, 보호자 연결 해제로 끝남) (가칭). 14세 미만 철회는 말·전화로도 받음']
-  withdrawn_by_membership_id uuid [note: '철회를 입력한 원장. → [외부] `memberships.id` 참조 예정(복합 FK)']
+  withdrawn_by_membership_id uuid [note: '철회를 입력한 원장. → [외부] `memberships.id` 참조 예정(복합 FK). 삭제 동작은 NO ACTION(CASCADE 금지): 원장 소속이 지워져도 철회 증빙은 남아야 함. 이 칸은 NULL에서 값으로만 바뀌는 트리거가 있어 SET NULL도 쓰지 않음(법무 12/3)']
   invalidated_at timestamptz [note: '무효 표시 시각. v1.3 · NULL 허용. 생년월일 정정 뒤 법정대리인 동의로 풀릴 때 이전 본인 동의를 무효로 표시']
   created_at timestamptz [not null, default: `now()`]
   Indexes {
@@ -92,7 +92,7 @@ Table guardian_consent_forms {
   received_channel varchar(20) [not null, note: '받은 방법. DIRECT / PHOTO_SCAN (가칭)']
   verification_method varchar(20) [not null, note: '법정대리인 확인 방법. IN_PERSON / PHONE']
   record_match_confirmed boolean [not null, note: '원생 기록의 보호자와 같은 분임을 확인. CHECK (record_match_confirmed): true만 받음']
-  entered_by uuid [not null, note: '입력한 원장. → [외부] `memberships.id` 참조 예정(복합 FK)']
+  entered_by uuid [not null, note: '입력한 원장. → [외부] `memberships.id` 참조 예정(복합 FK). 삭제 동작은 NO ACTION(CASCADE 금지): 원장 소속이 지워져도 법정대리인 동의 증빙은 남아야 함(법무 12/3)']
   entered_at timestamptz [not null, note: '입력 시각']
   created_at timestamptz [not null, default: `now()`]
   Indexes {
@@ -112,7 +112,7 @@ Table teacher_notice_acknowledgements {
   Indexes {
     (membership_id, consent_document_id) [unique]
   }
-  Note: '선생님 가입 고지 확인 · v1.0 · 가칭. 소속 해제 23일째 함께 삭제'
+  Note: '선생님 가입 고지 확인 · v1.0 · 가칭. 소속 해제 23일째 함께 삭제. 선생님 소속 행은 23일째에도 남으므로(이름·계정 연결만 지움) FK CASCADE로는 지워지지 않음. MEMBERSHIP_DATA 작업이 23일째에 따로 지움(법무 12/3)'
 }
 
 Ref: consent_document_items.consent_document_id > consent_documents.id
