@@ -3,7 +3,7 @@
 AI 도구(Claude Code, Cursor, Copilot, Codex 등)와 사람 모두 작업 전에 읽습니다.
 
 ## 1. 공통 문서 (반드시 먼저)
-`docs/common/`은 공통 문서 저장소 [502-lab/liaison-docs](https://github.com/502-lab/liaison-docs)를 연결한 git submodule입니다. 비어 있으면 `git submodule update --init`을 실행합니다.
+`docs/common/`은 공통 문서 저장소 [liaison-team/liaison-docs](https://github.com/liaison-team/liaison-docs)를 연결한 git submodule입니다. 비어 있으면 `git submodule update --init`을 실행합니다.
 
 - `docs/common/AI_RULES.md` — 절대 하지 않는 것, 반드시 하는 것
 - `docs/common/GLOSSARY.md` — 표준어와 코드 이름
