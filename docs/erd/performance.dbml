@@ -2,13 +2,13 @@
 
 Table performance_records {
   id uuid [pk, note: '서버에서 UUID v7']
-  organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
+  organization_id uuid [not null, note: '학원 격리. → organizations.id']
   homework_id uuid [not null, note: '숙제. → [외부] `homeworks.id` 참조 예정(복합 FK). 숙제는 학생마다 한 행이라 기록도 숙제당 하나']
   result varchar(20) [not null, note: '수행 결과. COMPLETE / PARTIAL / INCOMPLETE / EXEMPT']
   state varchar(20) [not null, note: '상태. PROPOSED / CONFIRMED']
   proposed_at timestamptz [note: '미리 채운 시각. 사진 제출이 필요 없는 숙제는 NULL(선생님이 바로 확정)']
   confirmed_at timestamptz [note: '확정 시각']
-  confirmed_by uuid [note: '확정자. → [외부] `memberships.id` 참조 예정(복합 FK). 담당이 넘어가도 바뀌지 않음']
+  confirmed_by uuid [note: '확정자. → `memberships.id`(복합 FK). 담당이 넘어가도 바뀌지 않음']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, note: '서버가 채움']
   Indexes {
@@ -21,11 +21,11 @@ Table performance_records {
 
 Table performance_record_histories {
   id uuid [pk, note: '서버에서 UUID v7']
-  organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
+  organization_id uuid [not null, note: '학원 격리. → organizations.id']
   performance_record_id uuid [not null, note: '수행 기록. → `performance_records.id` (복합 FK)']
   previous_result varchar(20) [not null, note: '고치기 전 값']
   new_result varchar(20) [not null, note: '고친 뒤 값']
-  changed_by uuid [not null, note: '고친 사람. → [외부] `memberships.id` 참조 예정(복합 FK). 책임 선생님만']
+  changed_by uuid [not null, note: '고친 사람. → `memberships.id`(복합 FK). 책임 선생님만']
   changed_at timestamptz [not null, note: '고친 시각']
   created_at timestamptz [not null, default: `now()`]
   Indexes {
@@ -35,3 +35,9 @@ Table performance_record_histories {
 }
 
 Ref: performance_record_histories.(organization_id, performance_record_id) > performance_records.(organization_id, id) [delete: cascade]
+
+// 계정 영역 연결. 삭제 동작은 보관 정책에 따라 마이그레이션에서 확정.
+Ref: performance_records.organization_id > organizations.id
+Ref: performance_records.(organization_id, confirmed_by) > memberships.(organization_id, id)
+Ref: performance_record_histories.organization_id > organizations.id
+Ref: performance_record_histories.(organization_id, changed_by) > memberships.(organization_id, id)

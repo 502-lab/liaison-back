@@ -2,9 +2,9 @@
 
 Table teacher_memos {
   id uuid [pk, note: '서버에서 UUID v7']
-  organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
-  student_id uuid [not null, note: '학생 소속. → [외부] `memberships.id` 참조 예정(복합 FK)']
-  author_id uuid [not null, note: '작성한 선생님. → [외부] `memberships.id` 참조 예정(복합 FK)']
+  organization_id uuid [not null, note: '학원 격리. → organizations.id']
+  student_id uuid [not null, note: '학생 소속. → `memberships.id`(복합 FK)']
+  author_id uuid [not null, note: '작성한 선생님. → `memberships.id`(복합 FK)']
   content varchar(1000) [not null, note: '내용. 1000자(W-T-STU-01). 민감 정보 안내']
   created_at timestamptz [not null, default: `now()`]
   Indexes {
@@ -16,11 +16,11 @@ Table teacher_memos {
 
 Table teacher_memo_shares {
   id uuid [pk, note: '서버에서 UUID v7']
-  organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
+  organization_id uuid [not null, note: '학원 격리. → organizations.id']
   teacher_memo_id uuid [not null, note: '메모. → `teacher_memos.id` (복합 FK)']
   handover_id uuid [not null, note: '어느 인수인계에서 골랐는지. → [외부] `handovers.id` 참조 예정(복합 FK). handovers는 다른 영역(인수인계 Handover, 운영자 결정 11/22). ON DELETE는 합칠 때 정하고, 추천은 CASCADE(인수인계가 지워지면 공유도 뜻이 없음, 개발 총괄 11/22)']
-  shared_with_id uuid [not null, note: '새 담당 선생님. → [외부] `memberships.id` 참조 예정(복합 FK)']
-  shared_by uuid [not null, note: '고른 원장. → [외부] `memberships.id` 참조 예정(복합 FK)']
+  shared_with_id uuid [not null, note: '새 담당 선생님. → `memberships.id`(복합 FK)']
+  shared_by uuid [not null, note: '고른 원장. → `memberships.id`(복합 FK)']
   created_at timestamptz [not null, default: `now()`]
   Indexes {
     (teacher_memo_id, shared_with_id) [unique]
@@ -30,9 +30,9 @@ Table teacher_memo_shares {
 
 Table counseling_notes {
   id uuid [pk, note: '서버에서 UUID v7']
-  organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
-  student_id uuid [not null, note: '학생 소속. → [외부] `memberships.id` 참조 예정(복합 FK)']
-  author_id uuid [not null, note: '작성자. → [외부] `memberships.id` 참조 예정(복합 FK). 원장 또는 선생님']
+  organization_id uuid [not null, note: '학원 격리. → organizations.id']
+  student_id uuid [not null, note: '학생 소속. → `memberships.id`(복합 FK)']
+  author_id uuid [not null, note: '작성자. → `memberships.id`(복합 FK). 원장 또는 선생님']
   content varchar(2000) [not null, note: '상담 내용. 2000자(W-T-CNS-01·W-D-CNS-01). 민감 정보 안내']
   plan_subject varchar(20) [note: '계획 과목. 칸 이름 가칭. v1.2에 칸을 두고 v2.0에서 씀. Subject']
   plan_text varchar(500) [note: '다음 시험까지 계획. 칸 이름 가칭. 500자. v1.2에 칸을 두고 v2.0에서 씀']
@@ -46,13 +46,13 @@ Table counseling_notes {
 
 Table at_risk_rules {
   id uuid [pk, note: '서버에서 UUID v7']
-  organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
+  organization_id uuid [not null, note: '학원 격리. → organizations.id']
   missed_window_days int [default: 14, note: '미제출을 세는 기간(일). 1~90. NULL = 미제출 기준 끔']
   missed_count_threshold int [default: 3, note: '미제출 횟수 기준(이상). 1~30. 기간 칸과 함께 NULL이거나 함께 값']
   rate_window_days int [default: 30, note: '이행률을 세는 기간(일). 1~90. NULL = 이행률 기준 끔']
   rate_threshold_percent int [default: 60, note: '이행률 기준(미만, %). 1~99. 기간 칸과 함께 NULL이거나 함께 값']
   match_mode varchar(10) [not null, default: 'ANY', note: '두 기준을 합치는 방법. 칸 이름 가칭. 값은 AtRiskRuleMatch (가칭, 용어집 5장). ANY = 하나만 충족해도(처음 값) / ALL = 모두 충족할 때만']
-  updated_by uuid [note: '마지막으로 바꾼 원장. → [외부] `memberships.id` 참조 예정(복합 FK)']
+  updated_by uuid [note: '마지막으로 바꾼 원장. → `memberships.id`(복합 FK)']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, note: '서버가 채움']
   Indexes {
@@ -63,15 +63,15 @@ Table at_risk_rules {
 
 Table at_risk_alerts {
   id uuid [pk, note: '서버에서 UUID v7']
-  organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
-  student_id uuid [not null, note: '학생 소속. → [외부] `memberships.id` 참조 예정(복합 FK)']
+  organization_id uuid [not null, note: '학원 격리. → organizations.id']
+  student_id uuid [not null, note: '학생 소속. → `memberships.id`(복합 FK)']
   detected_date date [not null, note: '주의로 판정된 날']
   resolved_date date [note: '기준에서 벗어난 날. NULL = 아직 주의. 다시 걸리면 새 행']
   missed_triggered boolean [not null, note: '미제출 기준에 걸렸는지']
   rate_triggered boolean [not null, note: '이행률 기준에 걸렸는지']
   status varchar(20) [not null, default: 'OPEN', note: '처리 상태. OPEN / HANDLED (AlertStatus)']
   handled_at timestamptz [note: '처리 시각']
-  handled_by uuid [note: '처리한 원장. → [외부] `memberships.id` 참조 예정(복합 FK)']
+  handled_by uuid [note: '처리한 원장. → `memberships.id`(복합 FK)']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, note: '서버가 채움']
   Indexes {
@@ -82,3 +82,19 @@ Table at_risk_alerts {
 }
 
 Ref: teacher_memo_shares.(organization_id, teacher_memo_id) > teacher_memos.(organization_id, id) [delete: cascade]
+
+// 계정 영역 연결. 삭제 동작은 보관 정책에 따라 마이그레이션에서 확정.
+Ref: teacher_memos.organization_id > organizations.id
+Ref: teacher_memos.(organization_id, student_id) > memberships.(organization_id, id)
+Ref: teacher_memos.(organization_id, author_id) > memberships.(organization_id, id)
+Ref: teacher_memo_shares.organization_id > organizations.id
+Ref: teacher_memo_shares.(organization_id, shared_with_id) > memberships.(organization_id, id)
+Ref: teacher_memo_shares.(organization_id, shared_by) > memberships.(organization_id, id)
+Ref: counseling_notes.organization_id > organizations.id
+Ref: counseling_notes.(organization_id, student_id) > memberships.(organization_id, id)
+Ref: counseling_notes.(organization_id, author_id) > memberships.(organization_id, id)
+Ref: at_risk_rules.organization_id > organizations.id
+Ref: at_risk_rules.(organization_id, updated_by) > memberships.(organization_id, id)
+Ref: at_risk_alerts.organization_id > organizations.id
+Ref: at_risk_alerts.(organization_id, student_id) > memberships.(organization_id, id)
+Ref: at_risk_alerts.(organization_id, handled_by) > memberships.(organization_id, id)
