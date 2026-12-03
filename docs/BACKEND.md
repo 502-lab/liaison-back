@@ -104,6 +104,7 @@
 - **업무 시각은 한국 시간으로 계산합니다.** 기준 시간대는 `AppTime.SEOUL`(`Asia/Seoul`)입니다. 마감(09:00~23:59), 리마인드(21:00), 미제출 통보, 만 나이, '오늘'이 대상입니다.
   - 계산 도우미(예: 만 나이, 리마인드 시각)는 `com.liaison.global.time`에 둡니다. 처음 필요한 기능의 PR에서 만듭니다.
 - **저장은 UTC입니다.** 시각은 `TIMESTAMPTZ`이고 JDBC 시간대는 UTC입니다(`application.yml`). 날짜만 필요한 `*_date`는 한국 날짜입니다.
+- **JVM 기본 시간대도 UTC입니다.** 실행은 `Dockerfile`의 `JAVA_OPTS`(`-Duser.timezone=UTC`), 테스트는 `build.gradle`의 `systemProperty 'user.timezone', 'UTC'`로 맞춥니다. 서버에서 `JAVA_OPTS`를 덮어쓸 때도 이 값을 빼지 않습니다. 그래도 기본 시간대에 기대지 말고 늘 `Clock`과 `AppTime.SEOUL`을 씁니다.
 - **`created_at`·`updated_at`**: JPA 감사(`@CreatedDate`·`@LastModifiedDate`)에 이 `Clock`을 쓰는 `DateTimeProvider`를 연결해 채웁니다. Hibernate `@UpdateTimestamp`·`@CreationTimestamp`는 JVM 시계를 써서 테스트에서 고정할 수 없으므로 쓰지 않습니다. 연결은 첫 엔티티 PR에서 합니다.
 - 시간 규칙은 경계값 테스트를 둡니다(공통 문서 3장). 예: 마감 + 10분 바로 전·바로 뒤, 만 14세 생일 전날·당일.
 
