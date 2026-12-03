@@ -37,7 +37,7 @@ Table subprocessor_changes {
   scope_change_note text [note: '항목·목적 변경 내용. 범위 밖만']
   notified_at timestamptz [not null, note: '통지 시각. 범위 안은 적용 45일 전']
   effective_date date [not null, note: '적용일. 미루면 이 값을 바꿈']
-  created_by_user_id uuid [not null, note: '등록한 운영자. → [외부] `users.id` 참조 예정(단일 FK)']
+  created_by_user_id uuid [not null, note: '등록한 운영자. 값만 저장(FK 없음). 운영자 계정을 지워도 변경 기록은 남음(법무 12/3)']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, note: '서버가 채움']
   Note: '재수탁자 변경 건(운영자 등록) · v1.3 · 가칭. 전역(운영자 전용)'
@@ -66,7 +66,7 @@ Table subprocessor_change_reminders {
   days_before int [not null, note: '적용 며칠 전. 30 / 14 / 7 / 1']
   channel varchar(10) [not null, note: '수단. EMAIL / PHONE']
   reminded_at timestamptz [not null, note: '안내 시각']
-  recorded_by_user_id uuid [not null, note: '기록한 운영자. → [외부] `users.id` 참조 예정(단일 FK)']
+  recorded_by_user_id uuid [not null, note: '기록한 운영자. 값만 저장(FK 없음). 학원 파기 뒤 5년 남는 기록이라 운영자 계정 삭제에 묶지 않음(법무 12/3)']
   created_at timestamptz [not null, default: `now()`]
   Note: '범위 밖 변경의 재안내 기록(운영자 입력) · v1.3 · 가칭. 보관은 재수탁자 변경 응답과 같게 봄(학원 데이터 파기일부터 5년, 법무 확인 대기). 학원 표와 FK로 잇지 않음'
 }
