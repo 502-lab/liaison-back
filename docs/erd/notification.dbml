@@ -2,7 +2,7 @@
 
 Table notifications {
   id uuid [pk, note: '서버에서 UUID v7']
-  user_id uuid [not null, note: '받는 계정. → [외부] `users.id` 참조 예정(단일 FK)']
+  user_id uuid [not null, note: '받는 계정. → `users.id`(단일 FK)']
   type varchar(50) [not null, note: '알림 종류. enum NotificationType. 값은 1.0.8 설계 때 확정']
   channel varchar(10) [not null, note: '채널. DEFAULT / SILENT']
   notify_at timestamptz [not null, note: '보내는 분. 초 0으로 저장']
@@ -19,9 +19,9 @@ Table notifications {
 
 Table notification_items {
   id uuid [pk, note: '서버에서 UUID v7']
-  organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
+  organization_id uuid [not null, note: '학원 격리. → organizations.id']
   notification_id uuid [not null, note: '알림. → `notifications.id`']
-  membership_id uuid [not null, note: '받는 사람의 그 학원 소속. → [외부] `memberships.id` 참조 예정(복합 FK)']
+  membership_id uuid [not null, note: '받는 사람의 그 학원 소속. → `memberships.id`(복합 FK)']
   homework_id uuid [note: '숙제. → [외부] `homeworks.id` 참조 예정(복합 FK)']
   target_type varchar(40) [note: '운영 알림 대상 종류. 가칭. 이름은 볼 때 서버가 권한 확인 뒤 붙임']
   target_id uuid [note: '운영 알림 대상 ID. 값만 저장(FK 없음)']
@@ -71,4 +71,9 @@ Table operator_announcement_audience_roles {
 
 Ref: notification_items.notification_id > notifications.id [delete: cascade]
 Ref: operator_announcement_recipients.operator_announcement_id > operator_announcements.id
+
+// 계정 영역 연결. 삭제 동작은 보관 정책에 따라 마이그레이션에서 확정.
+Ref: notifications.user_id > users.id
+Ref: notification_items.organization_id > organizations.id
+Ref: notification_items.(organization_id, membership_id) > memberships.(organization_id, id)
 Ref: operator_announcement_audience_roles.operator_announcement_id > operator_announcements.id [delete: cascade]

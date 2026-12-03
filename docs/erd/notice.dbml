@@ -11,7 +11,7 @@ Table notices {
   banner_ends_at timestamptz [not null, note: '배너 게시 끝']
   effective_at timestamptz [note: '적용일. 배너를 닫아도 적용일까지 알림함·공지 목록에 남음']
   published_at timestamptz [note: '게시 시각']
-  created_by_user_id uuid [not null, note: '쓴 운영자. → [외부] `users.id` 참조 예정(단일 FK)']
+  created_by_user_id uuid [not null, note: '쓴 운영자. → `users.id`(단일 FK)']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, note: '서버가 채움']
   Note: '공지(운영자 작성) · v1.3 · Notice. 전역(운영자 전용). 받는 사람: 변경·서비스 종료는 전체 고정, 일반만 역할을 고름. 앱 알림은 불리한 약관 변경·서비스 종료에만'
@@ -33,7 +33,7 @@ Table notice_revisions {
   notice_id uuid [not null, note: '공지. → `notices.id`']
   title varchar(100) [not null, note: '그때 제목']
   body text [not null, note: '그때 본문']
-  revised_by_user_id uuid [not null, note: '고친 운영자. → [외부] `users.id` 참조 예정(단일 FK)']
+  revised_by_user_id uuid [not null, note: '고친 운영자. → `users.id`(단일 FK)']
   created_at timestamptz [not null, default: `now()`]
   Indexes {
     (notice_id, created_at)
@@ -44,7 +44,7 @@ Table notice_revisions {
 Table notice_reads {
   id uuid [pk, note: '서버에서 UUID v7']
   notice_id uuid [not null, note: '공지. → `notices.id`']
-  user_id uuid [not null, note: '계정. → [외부] `users.id` 참조 예정(단일 FK)']
+  user_id uuid [not null, note: '계정. → `users.id`(단일 FK)']
   read_at timestamptz [note: '읽은 시각']
   banner_dismissed_at timestamptz [note: '배너를 닫은 시각']
   created_at timestamptz [not null, default: `now()`]
@@ -57,7 +57,7 @@ Table notice_reads {
 
 Table terms_change_acknowledgements {
   id uuid [pk, note: '서버에서 UUID v7']
-  user_id uuid [not null, note: '계정. → [외부] `users.id` 참조 예정(단일 FK)']
+  user_id uuid [not null, note: '계정. → `users.id`(단일 FK)']
   consent_document_id uuid [not null, note: '약관 버전. → `consent_documents.id`']
   shown_at timestamptz [not null, note: '보여 준 시각']
   acknowledged_at timestamptz [note: '[확인]·✕를 누른 시각. 동의가 아니라 알렸다는 기록']
@@ -73,3 +73,9 @@ Ref: notice_audience_roles.notice_id > notices.id [delete: cascade]
 Ref: notice_revisions.notice_id > notices.id
 Ref: notice_reads.notice_id > notices.id [delete: cascade]
 Ref: terms_change_acknowledgements.consent_document_id > consent_documents.id
+
+// 계정 영역 연결. 삭제 동작은 보관 정책에 따라 마이그레이션에서 확정.
+Ref: notices.created_by_user_id > users.id
+Ref: notice_revisions.revised_by_user_id > users.id
+Ref: notice_reads.user_id > users.id
+Ref: terms_change_acknowledgements.user_id > users.id

@@ -9,7 +9,7 @@ Table consent_documents {
   change_summary text [note: '조항별 요약. v2.0 · NULL 허용. v2.0 바뀐 내용 안내에 씀']
   effective_at timestamptz [not null, note: '적용일. 재동의 미응답 30일은 이 값에서 계산(학생마다 저장 안 함). 적용일이 지나야 앱·웹에 내려감']
   published_at timestamptz [note: '게시 시각. NULL = 게시 전 초안(앱·웹에 내려가지 않음). 게시한 행은 고치지 않고 새 버전으로']
-  published_by_user_id uuid [note: '게시한 운영자. → [외부] `users.id` 참조 예정(단일 FK)']
+  published_by_user_id uuid [note: '게시한 운영자. → `users.id`(단일 FK)']
   created_at timestamptz [not null, default: `now()`]
   updated_at timestamptz [not null, note: '서버가 채움']
   Indexes {
@@ -37,7 +37,7 @@ Table consent_document_items {
 
 Table terms_consents {
   id uuid [pk, note: '서버에서 UUID v7']
-  user_id uuid [not null, note: '동의한 계정. → [외부] `users.id` 참조 예정(단일 FK)']
+  user_id uuid [not null, note: '동의한 계정. → `users.id`(단일 FK)']
   consent_document_id uuid [not null, note: '약관 버전(TERMS). → `consent_documents.id`']
   agreed_at timestamptz [not null, note: '동의 시각']
   client_type varchar(10) [not null, note: '동의한 곳. APP / WEB']
@@ -53,16 +53,16 @@ Table terms_consents {
 
 Table membership_consents {
   id uuid [pk, note: '서버에서 UUID v7']
-  organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
-  membership_id uuid [not null, note: '동의한 사람의 소속. → [외부] `memberships.id` 참조 예정(복합 FK). 학생 소속. 보호자 본인 항목(v1.3)이면 보호자 소속']
+  organization_id uuid [not null, note: '학원 격리. → organizations.id']
+  membership_id uuid [not null, note: '동의한 사람의 소속. → `memberships.id`(복합 FK). 학생 소속. 보호자 본인 항목(v1.3)이면 보호자 소속']
   consent_type varchar(30) [not null, note: '동의 종류. REQUIRED / GUARDIAN_VIEW / EXAM_SCORE / GUARDIAN_CONSENT. 등원 알림(v2.3)·AI 판독(v3.0) 값은 그 설계 때']
   agreed boolean [not null, note: '동의 여부. 선택 항목을 고르지 않은 것도 false로 남김']
   consent_document_id uuid [not null, note: '보여 준 동의서 버전. → `consent_documents.id`']
   document_hash varchar(64) [note: '최종 문안 해시. 학원명을 채운 문안의 SHA-256. 서면은 NULL']
   method varchar(20) [not null, note: '동의 방식. ELECTRONIC / WRITTEN']
   actor varchar(20) [not null, note: '입력 주체. SELF / DIRECTOR / OPERATOR']
-  entered_by_membership_id uuid [note: '입력한 원장. → [외부] `memberships.id` 참조 예정(복합 FK). actor = DIRECTOR일 때']
-  entered_by_user_id uuid [note: '입력한 운영자. → [외부] `users.id` 참조 예정(단일 FK). actor = OPERATOR일 때']
+  entered_by_membership_id uuid [note: '입력한 원장. → `memberships.id`(복합 FK). actor = DIRECTOR일 때']
+  entered_by_user_id uuid [note: '입력한 운영자. → `users.id`(단일 FK). actor = OPERATOR일 때']
   guardian_consent_form_id uuid [note: '14세 미만 서면 동의서. v1.3 · NULL 허용. → `guardian_consent_forms.id` (복합 FK). 같은 서류로 고른 항목들이 같은 값']
   guardian_link_id uuid [note: '보호자 연결. v2.3 · NULL 허용. → [외부] `guardian_links.id` 참조 예정(복합 FK). 보호자 등원 알림 동의는 보호자 연결 단위']
   consented_at timestamptz [not null, note: '동의 시각. 전자 = 누른 시각, 서면 = 원장이 입력한 시각']
@@ -71,7 +71,7 @@ Table membership_consents {
   app_version varchar(30) [note: '앱 버전']
   withdrawn_at timestamptz [note: '철회 시각. 한 번만 채움']
   withdraw_channel varchar(20) [note: '철회를 받은 방법. APP / IN_PERSON / PHONE / WRITTEN / LINK_ENDED(v2.3, 보호자 연결 해제로 끝남) (가칭). 14세 미만 철회는 말·전화로도 받음']
-  withdrawn_by_membership_id uuid [note: '철회를 입력한 원장. → [외부] `memberships.id` 참조 예정(복합 FK)']
+  withdrawn_by_membership_id uuid [note: '철회를 입력한 원장. → `memberships.id`(복합 FK)']
   invalidated_at timestamptz [note: '무효 표시 시각. v1.3 · NULL 허용. 생년월일 정정 뒤 법정대리인 동의로 풀릴 때 이전 본인 동의를 무효로 표시']
   created_at timestamptz [not null, default: `now()`]
   Indexes {
@@ -82,8 +82,8 @@ Table membership_consents {
 
 Table guardian_consent_forms {
   id uuid [pk, note: '서버에서 UUID v7']
-  organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
-  student_id uuid [not null, note: '학생 소속. → [외부] `memberships.id` 참조 예정(복합 FK)']
+  organization_id uuid [not null, note: '학원 격리. → organizations.id']
+  student_id uuid [not null, note: '학생 소속. → `memberships.id`(복합 FK)']
   consent_document_id uuid [not null, note: '동의서 양식 버전(GUARDIAN_FORM). → `consent_documents.id`']
   guardian_name varchar(50) [not null, note: '법정대리인 이름']
   guardian_relation varchar(30) [not null, note: '학생과의 관계. FATHER / MOTHER / LEGAL_GUARDIAN만']
@@ -92,7 +92,7 @@ Table guardian_consent_forms {
   received_channel varchar(20) [not null, note: '받은 방법. DIRECT / PHOTO_SCAN (가칭)']
   verification_method varchar(20) [not null, note: '법정대리인 확인 방법. IN_PERSON / PHONE']
   record_match_confirmed boolean [not null, note: '원생 기록의 보호자와 같은 분임을 확인. CHECK (record_match_confirmed): true만 받음']
-  entered_by uuid [not null, note: '입력한 원장. → [외부] `memberships.id` 참조 예정(복합 FK)']
+  entered_by uuid [not null, note: '입력한 원장. → `memberships.id`(복합 FK)']
   entered_at timestamptz [not null, note: '입력 시각']
   created_at timestamptz [not null, default: `now()`]
   Indexes {
@@ -104,8 +104,8 @@ Table guardian_consent_forms {
 
 Table teacher_notice_acknowledgements {
   id uuid [pk, note: '서버에서 UUID v7']
-  organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
-  membership_id uuid [not null, note: '선생님 소속. → [외부] `memberships.id` 참조 예정(복합 FK). 선생님 역할만 있고 원장 역할이 없는 소속']
+  organization_id uuid [not null, note: '학원 격리. → organizations.id']
+  membership_id uuid [not null, note: '선생님 소속. → `memberships.id`(복합 FK). 선생님 역할만 있고 원장 역할이 없는 소속']
   consent_document_id uuid [not null, note: '고지 버전(TEACHER_NOTICE). → `consent_documents.id`']
   acknowledged_at timestamptz [not null, note: '확인 시각']
   created_at timestamptz [not null, default: `now()`]
@@ -121,3 +121,17 @@ Ref: membership_consents.consent_document_id > consent_documents.id
 Ref: membership_consents.(organization_id, guardian_consent_form_id) > guardian_consent_forms.(organization_id, id)
 Ref: guardian_consent_forms.consent_document_id > consent_documents.id
 Ref: teacher_notice_acknowledgements.consent_document_id > consent_documents.id
+
+// 계정 영역 연결. 삭제 동작은 보관 정책에 따라 마이그레이션에서 확정.
+Ref: consent_documents.published_by_user_id > users.id
+Ref: terms_consents.user_id > users.id
+Ref: membership_consents.organization_id > organizations.id
+Ref: membership_consents.(organization_id, membership_id) > memberships.(organization_id, id)
+Ref: membership_consents.(organization_id, entered_by_membership_id) > memberships.(organization_id, id)
+Ref: membership_consents.entered_by_user_id > users.id
+Ref: membership_consents.(organization_id, withdrawn_by_membership_id) > memberships.(organization_id, id)
+Ref: guardian_consent_forms.organization_id > organizations.id
+Ref: guardian_consent_forms.(organization_id, student_id) > memberships.(organization_id, id)
+Ref: guardian_consent_forms.(organization_id, entered_by) > memberships.(organization_id, id)
+Ref: teacher_notice_acknowledgements.organization_id > organizations.id
+Ref: teacher_notice_acknowledgements.(organization_id, membership_id) > memberships.(organization_id, id)
