@@ -137,7 +137,7 @@ com.liaison
     `auth`, `security`, `membership`, `permission`, `consent`, `deletion`, `retention`, `accesslog`, `audit`, `scheduler`
   - 보안 핵심 코드는 이 이름 아래에만 둡니다. 보안 핵심이 아닌 코드에는 이 이름을 쓰지 않습니다.
 - **승인:** 작성자가 아닌 백엔드 코드 소유자 한 명이 승인합니다. 운영자가 꼭 승인하는 곳은 월 운영자 접근 요약 하나입니다(`.github/CODEOWNERS` 머리).
-  - 실제 데이터를 처리하기 전(WBS 1.3.36)에는 학원에서 일하지 않는 백엔드 코드 소유자의 승인을 다시 요구합니다.
+  - 실제 데이터를 처리하기 전(WBS 1.3.36)에는 운영자가 정한 독립 검토 코드 소유자의 승인을 다시 요구합니다.
 - **라벨:** 이 경로와 그 테스트를 바꾼 PR에는 `보안-핵심` 라벨이 자동으로 붙습니다(`.github/labeler.yml`). 운영자는 운영 배포 전에 라벨이 붙은 병합 PR 목록을 봅니다.
 - **테스트:** 묶음마다 JUnit 태그를 붙이고, CI 필수 검사 `security-core-tests`가 돌립니다(`./gradlew securityCoreTest`).
 
