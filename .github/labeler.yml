@@ -1,0 +1,34 @@
+# 자동 라벨(법무 12/2). 보안 핵심 경로와 그 테스트, 이 검사를 돌리는 설정을 바꾼 PR에 '보안-핵심'을 붙인다.
+# 운영자는 운영 배포 전에 이 라벨이 붙은 병합 PR 목록을 본다(liaison-ops 'security-core-pr-list').
+# 경로는 CODEOWNERS의 보안 핵심 코드 목록과 맞춘다. 패키지가 늘면 둘 다 고친다.
+보안-핵심:
+  - changed-files:
+      - any-glob-to-any-file:
+          - 'src/main/resources/db/migration/**'
+          - 'src/main/resources/logback*.xml'
+          - 'src/main/java/com/liaison/**/auth/**'
+          - 'src/main/java/com/liaison/**/security/**'
+          - 'src/main/java/com/liaison/**/membership/**'
+          - 'src/main/java/com/liaison/**/permission/**'
+          - 'src/main/java/com/liaison/**/consent/**'
+          - 'src/main/java/com/liaison/**/deletion/**'
+          - 'src/main/java/com/liaison/**/retention/**'
+          - 'src/main/java/com/liaison/**/accesslog/**'
+          - 'src/main/java/com/liaison/**/audit/**'
+          - 'src/main/java/com/liaison/**/scheduler/**'
+          # 보안 핵심 테스트: 지우거나 건너뛰게 바꿔도 라벨이 붙도록 같은 패키지의 테스트 전체
+          - 'src/test/java/com/liaison/**/auth/**'
+          - 'src/test/java/com/liaison/**/security/**'
+          - 'src/test/java/com/liaison/**/membership/**'
+          - 'src/test/java/com/liaison/**/permission/**'
+          - 'src/test/java/com/liaison/**/consent/**'
+          - 'src/test/java/com/liaison/**/deletion/**'
+          - 'src/test/java/com/liaison/**/retention/**'
+          - 'src/test/java/com/liaison/**/accesslog/**'
+          - 'src/test/java/com/liaison/**/audit/**'
+          - 'src/test/java/com/liaison/**/scheduler/**'
+          # 보안 핵심 테스트를 돌리는 설정과 이 라벨 설정
+          - 'build.gradle'
+          - '.github/workflows/backend-ci.yml'
+          - '.github/workflows/security-core-label.yml'
+          - '.github/labeler.yml'
