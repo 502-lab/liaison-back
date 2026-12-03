@@ -3,7 +3,7 @@
 Table performance_records {
   id uuid [pk, note: '서버에서 UUID v7']
   organization_id uuid [not null, note: '학원 격리. → [외부] organizations.id']
-  homework_id uuid [not null, note: '숙제. → [외부] `homeworks.id` 참조 예정(복합 FK). 숙제는 학생마다 한 행이라 기록도 숙제당 하나']
+  homework_id uuid [not null, note: '숙제. → `homeworks.id` (복합 FK). 숙제는 학생마다 한 행이라 기록도 숙제당 하나']
   result varchar(20) [not null, note: '수행 결과. COMPLETE / PARTIAL / INCOMPLETE / EXEMPT']
   state varchar(20) [not null, note: '상태. PROPOSED / CONFIRMED']
   proposed_at timestamptz [note: '미리 채운 시각. 사진 제출이 필요 없는 숙제는 NULL(선생님이 바로 확정)']
@@ -35,3 +35,4 @@ Table performance_record_histories {
 }
 
 Ref: performance_record_histories.(organization_id, performance_record_id) > performance_records.(organization_id, id) [delete: cascade]
+Ref: performance_records.(organization_id, homework_id) > homeworks.(organization_id, id) [delete: cascade]
